@@ -66,4 +66,3 @@ Sounds live in `lib/soundEngine.ts` (tweak notes/levels there); intro visuals ar
 - They are now genuinely *written*: the real letter outlines are uncovered only along the pen's own centreline (`pen` in `lib/appleScripts.ts`), in natural writing order. Up the h ascender, round the loops, along the baseline, off the exit stroke. For Devanagari the letters are written first and the top bar is drawn across last.
 - Everything runs on one rAF clock written straight to the DOM; no filters, no re-renders.
 - Timeline: hello 0.6s (2.6s) -> namaste 4.2s (2.1s) -> monochrome name 7.4s -> hand-over 10.2s.
-# priyanshu-kumar-gupta

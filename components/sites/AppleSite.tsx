@@ -15,7 +15,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 function ApNav() {
   const { switchCompany, openGame } = useApp();
-  const { data: { profile } } = usePortfolioData();
+  const { data: { profile, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
@@ -30,7 +31,7 @@ function ApNav() {
       <div className="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between text-sm">
         <span className="font-semibold tracking-tight">{profile.firstName}</span>
         <div className="hidden sm:flex items-center gap-6 text-white/80 font-medium">
-          {["about","skills","projects","experience","contact"].map(s => (
+          {["about","skills","projects","experience","contact"].filter(s => s !== "experience" || showExperience).map(s => (
             <a key={s} href={`#${s}`} className="hover:text-white transition-colors capitalize">{s}</a>
           ))}
         </div>
@@ -91,7 +92,8 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
 
 export function AppleSite() {
   const { switchCompany, openGame } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -134,6 +136,7 @@ export function AppleSite() {
         {projects.map((p,i) => <ApParallaxProject key={p.id} p={p} i={i} />)}
       </section>
 
+      {showExperience && (
       <section id="experience" className="px-6 py-24 max-w-2xl mx-auto">
         <Reveal className="text-center mb-10">
           <p className="text-[#2997ff] text-sm font-semibold mb-2">Experience</p>
@@ -150,6 +153,7 @@ export function AppleSite() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="px-6 py-16 text-center">
         <Reveal>

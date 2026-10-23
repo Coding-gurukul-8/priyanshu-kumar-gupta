@@ -27,7 +27,8 @@ export function AppleLogo({
    Netflix N — three ribbons: left bar, right bar, diagonal.
    The build is staged exactly like the brand ident:
      1. left bar rises, right bar follows a beat later
-     2. the diagonal ribbon is drawn in from top-left to bottom-right
+     2. the diagonal ribbon is drawn in from top-left to bottom-right, with a soft
+        feathered leading edge (a gradient mask that slides — not a hard wipe)
    Only transforms/opacity are animated (no filters) so it stays smooth.
    `animated=false` renders the finished mark with no motion.
    ────────────────────────────────────────────────────────────── */
@@ -59,37 +60,46 @@ export function NetflixN({
   const uid = useId().replace(/:/g, "");
   const dStart = diagStart ?? start + barGap + barDur * 0.75;
   const FB = { transformBox: "fill-box" as const };
+  /** height of the soft leading edge on the diagonal reveal (viewBox units) */
+  const FEATHER = 26;
+  const MH = 150 + FEATHER;
 
   return (
-    <svg viewBox="0 0 100 150" className={className} style={style} aria-hidden>
+    <svg viewBox="0 0 100 150" className={className} style={style} aria-hidden shapeRendering="geometricPrecision">
       <defs>
+        {/* bars: lit face fading into the shadow where the ribbon folds over them */}
         <linearGradient id={`${uid}L`} x1="0" x2="1">
-          <stop offset="0" stopColor="#9c0710" />
-          <stop offset=".5" stopColor="#d4101b" />
-          <stop offset="1" stopColor="#7d050c" />
+          <stop offset="0" stopColor="#b1060f" />
+          <stop offset=".45" stopColor="#e50914" />
+          <stop offset="1" stopColor="#7a050c" />
         </linearGradient>
         <linearGradient id={`${uid}R`} x1="0" x2="1">
-          <stop offset="0" stopColor="#7d050c" />
-          <stop offset=".5" stopColor="#d4101b" />
-          <stop offset="1" stopColor="#a30811" />
+          <stop offset="0" stopColor="#7a050c" />
+          <stop offset=".55" stopColor="#e50914" />
+          <stop offset="1" stopColor="#b1060f" />
         </linearGradient>
         <linearGradient id={`${uid}D`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff2a35" />
-          <stop offset=".55" stopColor="#e50914" />
-          <stop offset="1" stopColor="#b00710" />
+          <stop offset="0" stopColor="#ff3340" />
+          <stop offset=".5" stopColor="#e50914" />
+          <stop offset="1" stopColor="#bd0812" />
         </linearGradient>
         <linearGradient id={`${uid}S`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000" stopOpacity=".5" />
+          <stop offset="0" stopColor="#000" stopOpacity=".55" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </linearGradient>
-        {/* the diagonal is revealed by a mask whose rect grows top → bottom */}
+        {/* feathered leading edge: solid white, then fading to transparent */}
+        <linearGradient id={`${uid}F`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset={150 / MH} stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
         <mask id={`${uid}M`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="150">
           {animated ? (
+            /* slides down so the soft edge leads and the ribbon is fully solid at the end */
             <motion.rect
-              x="0" y="0" width="100" height="150" fill="#fff"
-              style={{ ...FB, transformOrigin: "50% 0%" }}
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
+              x="0" y="0" width="100" height={MH} fill={`url(#${uid}F)`}
+              initial={{ y: -MH }}
+              animate={{ y: 0 }}
               transition={{ delay: dStart, duration: diagDur, ease: EASE_IN_OUT }}
             />
           ) : (

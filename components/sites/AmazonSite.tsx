@@ -16,7 +16,8 @@ function Stars({ value }: { value: number }) {
 
 export function AmazonSite() {
   const { switchCompany, openGame, playSound } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
   const [cart, setCart] = useState<number[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
@@ -41,7 +42,7 @@ export function AmazonSite() {
             <span className="px-3 py-2" style={{ background:"var(--accent)" }}>🔍</span>
           </div>
           <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/85">
-            {["About","Projects","Experience","Contact"].map(l => (
+            {["About","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
               <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-white transition-colors">{l}</a>
             ))}
           </div>
@@ -161,6 +162,7 @@ export function AmazonSite() {
       </section>
 
       {/* EXPERIENCE as order tracker */}
+      {showExperience && (
       <section id="experience" className="max-w-6xl mx-auto px-6 py-10">
         <Reveal className="mb-8"><h2 className="font-display font-bold text-2xl">Order history</h2></Reveal>
         <div className="space-y-6">
@@ -183,6 +185,7 @@ export function AmazonSite() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="max-w-6xl mx-auto px-6 py-10">
         <Reveal className="rounded-lg border p-8 flex flex-wrap items-center justify-between gap-6" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>

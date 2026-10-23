@@ -71,7 +71,8 @@ function Post({
 
 export function MetaSite() {
   const { switchCompany, openGame, playSound } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
   const [following, setFollowing] = useState(false);
 
   return (
@@ -146,12 +147,16 @@ export function MetaSite() {
         ))}
 
         {/* EXPERIENCE POSTS */}
+        {showExperience && (
+          <>
         <h2 id="experience" className="font-display font-bold text-lg mb-3 pt-2">Experience</h2>
         {experience.map((e,i) => (
           <TiltCard key={i}>
             <Post title={`${e.role} at ${e.org}`} body={e.description} time={e.dates} playSound={playSound} />
           </TiltCard>
         ))}
+          </>
+        )}
 
         {/* CONTACT */}
         <div id="contact" className="rounded-[22px] border p-6 mb-10 text-center" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>

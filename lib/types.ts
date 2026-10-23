@@ -112,6 +112,8 @@ export interface ProfileData {
 }
 
 export interface SectionToggles {
+  /** Experience section (hidden by default while there is no experience to show) */
+  experience: boolean;
   stats: boolean;
   caseStudies: boolean;
   techStack: boolean;

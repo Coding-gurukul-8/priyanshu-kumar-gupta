@@ -78,25 +78,82 @@ function fileToDataUrl(file: File): Promise<string> {
     img.src = url;
   });
 }
+/** rough size of a data URL in KB, so you can see how heavy an upload is */
+const dataUrlKB = (u: string) => Math.round((u.length * 3) / 4 / 1024);
+
+/**
+ * Image input with two clear modes:
+ *   Upload — pick or drop a file from your device (resized + stored inside the JSON)
+ *   Link   — paste an image URL (/images/me.jpg or https://…)
+ * A live preview shows what is currently used, and flags links that fail to load.
+ */
 function ImageField({ v, set }: { v: string | null | undefined; set: (s: string | null) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const isUpload = !!v && v.startsWith("data:");
+  const [mode, setMode] = useState<"upload" | "link">(isUpload || !v ? "upload" : "link");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [drag, setDrag] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
+
+  async function take(f?: File) {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { setErr("That file isn't an image."); return; }
+    setErr(""); setBusy(true);
+    try { set(await fileToDataUrl(f)); } catch { setErr("Could not read that image."); }
+    setBusy(false);
+  }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (f) set(await fileToDataUrl(f));
+    await take(e.target.files?.[0]);
     e.target.value = "";
   }
+
+  const seg = (m: "upload" | "link", label: string) => (
+    <button type="button" onClick={() => { setMode(m); setErr(""); }}
+      style={{ ...btn(mode === m ? "primary" : "ghost"), borderRadius: 8, padding: "6px 14px" }}>{label}</button>
+  );
+  const linkValue = v && !isUpload ? v : "";
+  const linkBad = !!v && !isUpload && broken === v;
+
   return (
-    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-      {v && (/* eslint-disable-next-line @next/next/no-img-element */
-        <img src={v} alt="" style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 10, border: `1px solid ${C.border}` }} />
-      )}
-      <div style={{ flex: 1 }}>
-        <input value={v?.startsWith("data:") ? "" : v ?? ""} placeholder={v?.startsWith("data:") ? "Uploaded photo ✓" : "/images/photo.jpg or https://…"}
-          onChange={(e) => set(e.target.value || null)} style={inputStyle} />
+    <div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>{seg("upload", "⬆ Upload image")}{seg("link", "🔗 Image link")}</div>
+
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        {v && !linkBad ? (/* eslint-disable-next-line @next/next/no-img-element */
+          <img src={v} alt="" onError={() => setBroken(v)}
+            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10, border: `1px solid ${C.border}`, flex: "none" }} />
+        ) : (
+          <div style={{ width: 72, height: 72, borderRadius: 10, border: `1px dashed ${C.border}`, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 11 }}>
+            {linkBad ? "✕" : "No image"}
+          </div>
+        )}
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {mode === "upload" ? (
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files?.[0]); }}
+              onClick={() => fileRef.current?.click()}
+              style={{ border: `1.5px dashed ${drag ? C.accent : "rgba(255,255,255,0.18)"}`, background: drag ? "rgba(99,102,241,0.08)" : "transparent", borderRadius: 10, padding: "14px 12px", textAlign: "center", cursor: "pointer", fontSize: 12, color: C.muted }}>
+              {busy ? "Processing…" : isUpload
+                ? <>Uploaded image ✓ · ~{dataUrlKB(v!)} KB — <b style={{ color: "#e2e8f0" }}>click or drop to replace</b></>
+                : <><b style={{ color: "#e2e8f0" }}>Click to choose</b> or drop an image here</>}
+            </div>
+          ) : (
+            <input value={linkValue} placeholder="/images/photo.jpg or https://…"
+              onChange={(e) => { setBroken(null); set(e.target.value.trim() || null); }} style={inputStyle} />
+          )}
+          {mode === "link" && isUpload && <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>An uploaded image is in use. Paste a link to replace it.</p>}
+          {mode === "upload" && !!v && !isUpload && <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Currently using a link. Upload a file to replace it.</p>}
+          {linkBad && <p style={{ fontSize: 11, color: "#f87171", marginTop: 4 }}>This link didn&apos;t load as an image — check the URL.</p>}
+          {err && <p style={{ fontSize: 11, color: "#f87171", marginTop: 4 }}>{err}</p>}
+        </div>
+
+        {v && <button type="button" style={btn("ghost")} onClick={() => { set(null); setBroken(null); setErr(""); }} aria-label="Remove image">✕</button>}
       </div>
-      <button type="button" style={btn("ghost")} onClick={() => ref.current?.click()}>Upload</button>
-      {v && <button type="button" style={btn("ghost")} onClick={() => set(null)}>✕</button>}
-      <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
     </div>
   );
 }
@@ -213,8 +270,11 @@ export default function EditPage() {
     e.target.value = "";
   }
 
+  const setSection = (k: keyof SectionToggles, val: boolean) =>
+    setData({ ...d, settings: { sections: { ...d.settings.sections, [k]: val } } });
+
   const toggles: [keyof SectionToggles, string][] = [
-    ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
+    ["experience", "Experience (turn on once you have real experience to show)"], ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
     ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["contact", "Contact form + résumé button"],
   ];
 
@@ -298,6 +358,13 @@ export default function EditPage() {
         )}
 
         {tab === "Experience" && (
+          <>
+          <label style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px", marginBottom: 16, borderRadius: 12, cursor: "pointer", fontSize: 14, fontWeight: 700,
+            background: d.settings.sections.experience ? "rgba(34,197,94,0.1)" : "rgba(255,255,255,0.04)", border: `1px solid ${d.settings.sections.experience ? "rgba(34,197,94,0.4)" : C.border}` }}>
+            <input type="checkbox" checked={d.settings.sections.experience} onChange={(e) => setSection("experience", e.target.checked)} />
+            {d.settings.sections.experience ? "Experience is VISIBLE on your site" : "Experience is HIDDEN on your site"}
+            <span style={{ fontWeight: 400, fontSize: 12, color: C.muted }}>— your entries below are kept either way</span>
+          </label>
           <ListEditor title="Experience" add="Add role" items={d.experience} onChange={up("experience")}
             blank={() => ({ role: "", org: "", dates: "", description: "", type: "", location: "", bullets: [], tech: [] })}
             titleOf={(e) => [e.role, e.org].filter(Boolean).join(" · ")}
@@ -309,6 +376,7 @@ export default function EditPage() {
               { k: "bullets", label: "Achievements (one per line)", kind: "lines" },
               { k: "tech", label: "Tech used", kind: "tags" },
             ]} />
+          </>
         )}
 
         {tab === "Skills" && (
@@ -357,7 +425,7 @@ export default function EditPage() {
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 14 }}>Show / hide sections</h2>
             {toggles.map(([k, label]) => (
               <label key={k} style={{ display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.border}`, fontSize: 14 }}>
-                <input type="checkbox" checked={d.settings.sections[k]} onChange={(e) => setData({ ...d, settings: { sections: { ...d.settings.sections, [k]: e.target.checked } } })} />
+                <input type="checkbox" checked={d.settings.sections[k]} onChange={(e) => setSection(k, e.target.checked)} />
                 {label}
               </label>
             ))}

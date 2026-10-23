@@ -13,7 +13,8 @@ import { CursorTrail } from "@/components/shared/CursorTrail";
 
 export function ClassicSite() {
   const { switchCompany, openGame } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
 
   return (
     <div className="min-h-screen">
@@ -27,7 +28,7 @@ export function ClassicSite() {
             Priyanshu
           </span>
           <div className="hidden sm:flex items-center gap-6 text-sm font-semibold" style={{ color:"var(--text-muted)" }}>
-            {["about","skills","projects","experience","contact"].map(s => (
+            {["about","skills","projects","experience","contact"].filter(s => s !== "experience" || showExperience).map(s => (
               <a key={s} href={`#${s}`} className="hover:text-[var(--accent)] transition-colors capitalize">{s}</a>
             ))}
           </div>
@@ -156,6 +157,7 @@ export function ClassicSite() {
       </section>
 
       {/* EXPERIENCE */}
+      {showExperience && (
       <section id="experience" className="px-6 py-20" style={{ background:"var(--surface)" }}>
         <div className="max-w-3xl mx-auto">
           <Reveal className="mb-10">
@@ -178,6 +180,7 @@ export function ClassicSite() {
           </div>
         </div>
       </section>
+      )}
 
       {/* GAME CTA */}
       <section className="px-6 py-16">

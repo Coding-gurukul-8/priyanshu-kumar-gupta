@@ -10,7 +10,8 @@ import { TiltCard } from "@/components/shared/TiltCard";
 
 export function NetflixSite() {
   const { switchCompany, openGame } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
 
   return (
     <div className="min-h-screen bg-black text-white">
@@ -18,7 +19,7 @@ export function NetflixSite() {
         style={{ background: "linear-gradient(to bottom,rgba(0,0,0,.85),transparent)" }}>
         <span className="font-display text-2xl tracking-wide" style={{ color:"var(--accent)" }}>PRIYANSHU</span>
         <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/80">
-          {["About","Categories","New Releases","Continue Watching","My List"].map(l => (
+          {["About","Categories","New Releases","Continue Watching","My List"].filter(l => l !== "Continue Watching" || showExperience).map(l => (
             <a key={l} href="#" className="hover:text-white transition-colors">{l}</a>
           ))}
         </div>
@@ -99,6 +100,7 @@ export function NetflixSite() {
       </section>
 
       {/* CONTINUE WATCHING = experience */}
+      {showExperience && (
       <section id="experience" className="px-6 sm:px-10 py-10">
         <h2 className="font-display text-2xl mb-4 tracking-wide">Continue Watching</h2>
         <div className="flex gap-4 overflow-x-auto no-scrollbar pb-4">
@@ -117,6 +119,7 @@ export function NetflixSite() {
           ))}
         </div>
       </section>
+      )}
 
       {/* CONTACT */}
       <section id="contact" className="px-6 sm:px-10 py-16 text-center">

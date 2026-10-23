@@ -238,6 +238,7 @@ export const testimonials: Testimonial[] = [
 /** Turn sections on/off. Empty sections hide themselves automatically. */
 export const settings: SiteSettings = {
   sections: {
+    experience: false,
     stats: true,
     caseStudies: true,
     techStack: true,

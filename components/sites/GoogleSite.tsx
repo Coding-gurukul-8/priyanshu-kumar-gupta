@@ -15,7 +15,8 @@ const NAME_COLORS = ["#4285F4","#EA4335","#FBBC05","#4285F4","#34A853","#EA4335"
 
 export function GoogleSite() {
   const { switchCompany, openGame } = useApp();
-  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const showExperience = settings.sections.experience && experience.length > 0;
   const [query, setQuery] = useState("priyanshu projects");
 
   const filtered = projects.filter(p => {
@@ -34,7 +35,7 @@ export function GoogleSite() {
             ))}
           </span>
           <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-[#5f6368]">
-            {["About","Skills","Projects","Experience","Contact"].map(l => (
+            {["About","Skills","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
               <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-[#4285F4] transition-colors">{l}</a>
             ))}
           </div>
@@ -128,6 +129,7 @@ export function GoogleSite() {
       </section>
 
       {/* EXPERIENCE */}
+      {showExperience && (
       <section id="experience" className="max-w-5xl mx-auto px-6 py-10">
         <h2 className="font-display font-semibold text-2xl mb-5">Experience</h2>
         <div className="space-y-4">
@@ -144,6 +146,7 @@ export function GoogleSite() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="max-w-5xl mx-auto px-6 py-10">
         <Reveal className="rounded-2xl bg-[#f1f3f4] p-8 flex flex-wrap items-center justify-between gap-6">
