@@ -326,6 +326,95 @@ export function createMarkRenderer(canvas: Cnv): MarkRenderer {
   return { draw, resize };
 }
 
+/* ──────────────────────────────────────────────────────────────────────────
+   "Lumières" — the spectrum streaks of the reference (effect-lumieres).
+   Studied from the ZIP: 28 thin vertical lamps living inside the LEFT bar, in
+   that exact palette and at those exact positions (left % / width % of the bar).
+   After the N forms they fade in with random delays, then odd lamps drift left and
+   even lamps drift right, stretching sideways (scaleX 3) as the letter zooms past.
+   Every lamp also has a twin (its ::before) offset inside it and a slightly slower
+   clock — that doubling is what makes the streaks shimmer instead of read as bars.
+   Delays are a deterministic hash (not Math.random) so every playback is identical.
+   ────────────────────────────────────────────────────────────────────────── */
+export const LAMP_X0 = -70;       // lamp canvas extent, in logo units (room to drift sideways)
+export const LAMP_W = 240;
+export const LAMP_Y0 = -12;
+export const LAMP_H = 174;
+
+/** [colour rgb, left %, width %] — verbatim from NetflixIntro-main/style.sass */
+const LAMPS: [string, number, number][] = [
+  ["255,1,0", 0.7, 1.0], ["255,222,1", 2.2, 1.4], ["255,0,204", 5.8, 2.1], ["4,253,143", 10.1, 2.0],
+  ["255,1,0", 12.9, 1.4], ["255,150,0", 15.3, 2.8], ["0,132,255", 21.2, 2.5], ["248,64,6", 25.0, 2.5],
+  ["255,198,1", 30.5, 3.0], ["255,72,0", 36.3, 3.0], ["253,1,0", 41.0, 2.2], ["1,255,255", 44.2, 2.6],
+  ["255,198,1", 51.7, 0.5], ["255,198,1", 52.1, 1.8], ["0,120,254", 53.8, 2.3], ["0,128,255", 57.2, 2.0],
+  ["255,174,1", 62.3, 2.9], ["255,0,191", 65.8, 1.7], ["166,1,244", 72.8, 0.8], ["243,11,52", 74.3, 2.0],
+  ["255,0,191", 79.8, 2.0], ["4,253,143", 78.2, 2.0], ["1,255,255", 78.5, 2.0], ["162,1,255", 85.3, 1.1],
+  ["236,0,20", 86.9, 1.1], ["0,120,254", 88.8, 2.0], ["255,0,54", 92.4, 2.4], ["6,249,140", 96.2, 2.1],
+];
+
+export interface LampRenderer {
+  draw(t: number): void;
+  resize(cssWidth: number, pixelRatio: number): void;
+}
+
+export function createLampRenderer(canvas: Cnv): LampRenderer {
+  const ctx = canvas.getContext("2d") as Ctx;
+  let k = 1;
+
+  function drawLamp(i: number, twin: boolean, t: number) {
+    const [rgb, leftPct, widthPct] = LAMPS[i];
+    const d = hash(i, twin ? 71 : 53) * 0.5;                   // random 0‥0.5 s delay, like the reference
+    const start = DUM + 0.12 + d + (twin ? 0.08 : 0);
+    const appear = smooth((t - start) / 0.4);
+    if (appear <= 0) return;
+    const q = clamp01((t - start) / (twin ? 2.1 : 1.9));
+    const f = Math.pow(q, 2.4);                                // slow at first, then a burst outward
+    const dir = (i + 1) % 2 === 1 ? -1 : 1;                    // odd → left, even → right
+    const reach = 38 * (0.7 + 0.6 * hash(i, 5));
+    const base = L_X + (leftPct / 100) * BAR_W + (twin ? hash(i, 88) * 1.2 : 0);
+    const x = base + dir * reach * f * (twin ? 0.92 : 1);
+    const w = Math.max(0.28, (widthPct / 100) * BAR_W * 1.5) * (1 + 2 * f);   // scaleX(3)
+    const a = appear * (twin ? 0.42 : 0.7) * (1 - 0.55 * f);
+
+    const glow = w * 3;
+    const g = ctx.createLinearGradient(x - glow, 0, x + glow, 0);
+    g.addColorStop(0, `rgba(${rgb},0)`);
+    g.addColorStop(0.5, `rgba(${rgb},${(a * 0.16).toFixed(3)})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - glow, 0, glow * 2, H);
+    ctx.fillStyle = `rgba(${rgb},${a.toFixed(3)})`;            // bright core line
+    ctx.fillRect(x - w / 2, 0, w, H);
+  }
+
+  function draw(t: number) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (t < DUM) return;
+    ctx.setTransform(k, 0, 0, k, -LAMP_X0 * k, -LAMP_Y0 * k);
+    ctx.globalCompositeOperation = "source-over";              // colours stay distinct — additive stacking blew out to white
+    for (let i = 0; i < LAMPS.length; i++) { drawLamp(i, true, t); drawLamp(i, false, t); }
+    // fade the streaks out toward the top and bottom of the bar
+    ctx.setTransform(k, 0, 0, k, -LAMP_X0 * k, -LAMP_Y0 * k);
+    ctx.globalCompositeOperation = "destination-in";
+    const m = ctx.createLinearGradient(0, 0, 0, H);
+    m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(0.1, "rgba(0,0,0,1)");
+    m.addColorStop(0.9, "rgba(0,0,0,1)"); m.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = m;
+    ctx.fillRect(LAMP_X0, 0, LAMP_W, H);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function resize(cssWidth: number, pixelRatio: number) {
+    const w = Math.min(1200, Math.round(cssWidth * Math.min(Math.max(pixelRatio, 1), 1.5)));
+    canvas.width = w;
+    canvas.height = Math.round((w * LAMP_H) / LAMP_W);
+    k = w / LAMP_W;
+  }
+  return { draw, resize };
+}
+
 /* ── DOM-layer curves (glow, pulse, push) — pure functions of time ─────────── */
 export function pulseScale(t: number) {
   const q = (t - DUM) / 0.6;
@@ -333,13 +422,17 @@ export function pulseScale(t: number) {
 }
 export function pushState(t: number) {
   const q = clamp01((t - PUSH) / PUSH_LEN);
-  return { scale: 1 + 1.7 * easePush(q), opacity: 1 - smooth((q - 0.35) / 0.65) };
+  return { scale: 1 + 4.2 * easePush(q), opacity: 1 - smooth((q - 0.4) / 0.6) };
 }
 export function ambientOpacity(t: number) {
   const rise = smooth(t / 0.9);
   const fall = 1 - smooth((t - (DUM + 0.5)) / 1.4);
   const breathe = 1 + 0.06 * Math.sin(t * 2.2);
   return rise * fall * breathe;
+}
+/** the streaks outlive the N a little, then dissolve into the dark before the name */
+export function lampOpacity(t: number) {
+  return smooth((t - DUM) / 0.5) * (1 - smooth((t - (PUSH + 0.55)) / 0.95));
 }
 export function bloomState(t: number) {
   const q = (t - DUM) / 1.9;

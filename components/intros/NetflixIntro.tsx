@@ -6,8 +6,8 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { IntroShell, useIntroAudio } from "./IntroShell";
 import {
   TU, DUM, NAME, TOTAL,
-  CANVAS_W, CANVAS_H,
-  createMarkRenderer, pulseScale, pushState, ambientOpacity, bloomState,
+  CANVAS_W, CANVAS_H, LAMP_X0, LAMP_W, LAMP_Y0, LAMP_H,
+  createMarkRenderer, createLampRenderer, pulseScale, pushState, ambientOpacity, bloomState, lampOpacity,
 } from "./netflix/netflixMark";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -19,8 +19,10 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
    1.24  the diagonal ribbon is lit along its own axis, top-left → bottom-right,
          arriving exactly on…
    1.90  "DUM" → the N is complete: one warm flush + soft bloom, then a glint
-                 slides down the ribbon and the light settles
-   2.60  N flies toward the camera and fades
+                 slides down the ribbon. Spectrum "lumières" (the reference's 28 lamps,
+                 same colours/positions) light up inside the left bar…
+   2.60  …and drift out left/right as the N flies toward the camera (zoom origin sits
+         on the left bar, like the original) and fades; the streaks dissolve after it
    3.60  name resolves letter by letter, underline + role
    7.00  hand over to the site
 
@@ -40,6 +42,8 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
   const ambientRef = useRef<HTMLDivElement>(null);
   const bloomRef = useRef<HTMLDivElement>(null);
   const haloRef = useRef<HTMLDivElement>(null);
+  const lampWrapRef = useRef<HTMLDivElement>(null);  // same scale as the N, own fade
+  const lampCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // two separate hits, each on its own beat of the visual timeline
   useIntroAudio([[TU, "netflixTu"], [DUM, "netflixDum"]], TOTAL);
@@ -48,11 +52,15 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
+    const lampCanvas = lampCanvasRef.current;
     const renderer = createMarkRenderer(canvas);
+    const lamps = lampCanvas ? createLampRenderer(lampCanvas) : null;
 
     const fit = () => {
       const w = canvas.getBoundingClientRect().width || canvas.clientWidth;
       if (w > 0) renderer.resize(w, (w * CANVAS_H) / CANVAS_W, window.devicePixelRatio || 1);
+      const lw = lampCanvas?.getBoundingClientRect().width ?? 0;
+      if (lw > 0) lamps?.resize(lw, window.devicePixelRatio || 1);
     };
     fit();
     const ro = new ResizeObserver(() => { fit(); frame(performance.now()); });
@@ -67,8 +75,14 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
       const lit = renderer.draw(t);
 
       const push = pushState(t);
-      wrap!.style.transform = `translate3d(0,0,0) scale(${(pulseScale(t) * push.scale).toFixed(4)})`;
+      const tf = `translate3d(0,0,0) scale(${(pulseScale(t) * push.scale).toFixed(4)})`;
+      wrap!.style.transform = tf;
       wrap!.style.opacity = push.opacity.toFixed(3);
+      if (lampWrapRef.current) {
+        lamps?.draw(t);
+        lampWrapRef.current.style.transform = tf;
+        lampWrapRef.current.style.opacity = lampOpacity(t).toFixed(3);
+      }
 
       if (ambientRef.current) ambientRef.current.style.opacity = (ambientOpacity(t) * (1 - lit * 0.55)).toFixed(3);
       if (haloRef.current) haloRef.current.style.opacity = (lit * lit).toFixed(3);
@@ -77,7 +91,7 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
         bloomRef.current.style.opacity = b.opacity.toFixed(3);
         bloomRef.current.style.transform = `scale(${b.scale.toFixed(4)})`;
       }
-      if (push.opacity <= 0 && t > NAME - 0.2) done = true; // N is gone — stop spending frames
+      if (t > NAME + 0.6) done = true; // N is gone — stop spending frames
     }
 
     const loop = (now: number) => {
@@ -113,7 +127,7 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
       <div
         ref={wrapRef}
         className="relative"
-        style={{ ...GPU, width: "min(26vh, 30vw)", aspectRatio: "100 / 150" }}
+        style={{ ...GPU, width: "min(26vh, 30vw)", aspectRatio: "100 / 150", transformOrigin: "30% 50%" }}
         aria-hidden
       >
         {/* glow that grows with the letter and hugs it */}
@@ -130,6 +144,26 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
             top: `${(-8 / 150) * 100}%`,
             width: `${(CANVAS_W / 100) * 100}%`,
             height: `${(CANVAS_H / 150) * 100}%`,
+          }}
+        />
+      </div>
+
+      {/* the lumières — spectrum streaks born in the left bar; same scale + origin as the N */}
+      <div
+        ref={lampWrapRef}
+        className="absolute pointer-events-none"
+        style={{ ...GPU, opacity: 0, width: "min(26vh, 30vw)", aspectRatio: "100 / 150", transformOrigin: "30% 50%" }}
+        aria-hidden
+      >
+        <canvas
+          ref={lampCanvasRef}
+          className="absolute block"
+          style={{
+            left: `${LAMP_X0}%`,
+            top: `${(LAMP_Y0 / 150) * 100}%`,
+            width: `${LAMP_W}%`,
+            height: `${(LAMP_H / 150) * 100}%`,
+            mixBlendMode: "screen",
           }}
         />
       </div>
