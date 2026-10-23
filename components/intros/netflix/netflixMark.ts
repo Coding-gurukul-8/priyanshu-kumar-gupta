@@ -330,8 +330,10 @@ export function createMarkRenderer(canvas: Cnv): MarkRenderer {
    "Lumières" — the spectrum streaks of the reference (effect-lumieres).
    Studied from the ZIP: 28 thin vertical lamps living inside the LEFT bar, in
    that exact palette and at those exact positions (left % / width % of the bar).
-   After the N forms they fade in with random delays, then odd lamps drift left and
-   even lamps drift right, stretching sideways (scaleX 3) as the letter zooms past.
+   v17: they stay OFF while the N stands alone. The moment it starts to push toward
+   the camera they appear layered INSIDE the N (clipped to its silhouette, spread across
+   all three strokes), then the clip releases and odd lamps drift left / even lamps drift
+   right, stretching sideways (scaleX 3) as the letter zooms past.
    Every lamp also has a twin (its ::before) offset inside it and a slightly slower
    clock — that doubling is what makes the streaks shimmer instead of read as bars.
    Delays are a deterministic hash (not Math.random) so every playback is identical.
@@ -361,20 +363,28 @@ export function createLampRenderer(canvas: Cnv): LampRenderer {
   const ctx = canvas.getContext("2d") as Ctx;
   let k = 1;
 
-  function drawLamp(i: number, twin: boolean, t: number) {
+  /** the N's silhouette (all three strokes as one nonzero-winding path) */
+  function nPath() {
+    ctx.beginPath();
+    ctx.rect(L_X, 0, BAR_W, H);
+    ctx.rect(R_X, 0, BAR_W, H);
+    ctx.moveTo(6, 0); ctx.lineTo(30, 0); ctx.lineTo(94, H); ctx.lineTo(70, H); ctx.closePath();
+  }
+
+  function drawLamp(i: number, twin: boolean, t: number, gain: number) {
     const [rgb, leftPct, widthPct] = LAMPS[i];
-    const d = hash(i, twin ? 71 : 53) * 0.5;                   // random 0‥0.5 s delay, like the reference
-    const start = DUM + 0.12 + d + (twin ? 0.08 : 0);
+    const d = hash(i, twin ? 71 : 53) * 0.4;                   // random 0‥0.4 s delay, like the reference
+    const start = PUSH + 0.02 + d + (twin ? 0.06 : 0);
     const appear = smooth((t - start) / 0.4);
     if (appear <= 0) return;
-    const q = clamp01((t - start) / (twin ? 2.1 : 1.9));
+    const q = clamp01((t - start) / (twin ? 1.75 : 1.6));
     const f = Math.pow(q, 2.4);                                // slow at first, then a burst outward
     const dir = (i + 1) % 2 === 1 ? -1 : 1;                    // odd → left, even → right
     const reach = 38 * (0.7 + 0.6 * hash(i, 5));
-    const base = L_X + (leftPct / 100) * BAR_W + (twin ? hash(i, 88) * 1.2 : 0);
+    const base = L_X + (leftPct / 100) * (R_X + BAR_W - L_X) + (twin ? hash(i, 88) * 1.2 : 0);   // across the whole N
     const x = base + dir * reach * f * (twin ? 0.92 : 1);
-    const w = Math.max(0.28, (widthPct / 100) * BAR_W * 1.5) * (1 + 2 * f);   // scaleX(3)
-    const a = appear * (twin ? 0.42 : 0.7) * (1 - 0.55 * f);
+    const w = Math.max(0.3, (widthPct / 100) * (R_X + BAR_W - L_X) * 0.5) * (1 + 2 * f);   // scaleX(3)
+    const a = gain * appear * (twin ? 0.42 : 0.7) * (1 - 0.5 * f);
 
     const glow = w * 3;
     const g = ctx.createLinearGradient(x - glow, 0, x + glow, 0);
@@ -391,10 +401,18 @@ export function createLampRenderer(canvas: Cnv): LampRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (t < DUM) return;
+    if (t < PUSH) return;                                      // the standing N stays clean
     ctx.setTransform(k, 0, 0, k, -LAMP_X0 * k, -LAMP_Y0 * k);
     ctx.globalCompositeOperation = "source-over";              // colours stay distinct — additive stacking blew out to white
-    for (let i = 0; i < LAMPS.length; i++) { drawLamp(i, true, t); drawLamp(i, false, t); }
+    // release: 0 = lines live only inside the N, 1 = free to spread over the screen
+    const r = smooth((t - PUSH - 0.25) / 0.8);
+    if (r > 0) for (let i = 0; i < LAMPS.length; i++) { drawLamp(i, true, t, r); drawLamp(i, false, t, r); }
+    if (r < 1) {
+      ctx.save();
+      nPath(); ctx.clip();
+      for (let i = 0; i < LAMPS.length; i++) { drawLamp(i, true, t, 1 - r); drawLamp(i, false, t, 1 - r); }
+      ctx.restore();
+    }
     // fade the streaks out toward the top and bottom of the bar
     ctx.setTransform(k, 0, 0, k, -LAMP_X0 * k, -LAMP_Y0 * k);
     ctx.globalCompositeOperation = "destination-in";
@@ -430,9 +448,9 @@ export function ambientOpacity(t: number) {
   const breathe = 1 + 0.06 * Math.sin(t * 2.2);
   return rise * fall * breathe;
 }
-/** the streaks outlive the N a little, then dissolve into the dark before the name */
+/** born with the push, outlive the N a little, dissolve into the dark before the name */
 export function lampOpacity(t: number) {
-  return smooth((t - DUM) / 0.5) * (1 - smooth((t - (PUSH + 0.55)) / 0.95));
+  return smooth((t - PUSH) / 0.3) * (1 - smooth((t - (PUSH + 0.7)) / 0.9));
 }
 export function bloomState(t: number) {
   const q = (t - DUM) / 1.9;

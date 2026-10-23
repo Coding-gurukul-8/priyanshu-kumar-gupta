@@ -19,10 +19,11 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
    1.24  the diagonal ribbon is lit along its own axis, top-left → bottom-right,
          arriving exactly on…
    1.90  "DUM" → the N is complete: one warm flush + soft bloom, then a glint
-                 slides down the ribbon. Spectrum "lumières" (the reference's 28 lamps,
-                 same colours/positions) light up inside the left bar…
-   2.60  …and drift out left/right as the N flies toward the camera (zoom origin sits
-         on the left bar, like the original) and fades; the streaks dissolve after it
+                 slides down the ribbon. The N then stands alone and clean.
+   2.60  push: the N flies toward the camera (zoom origin on the left bar, like the
+         original) and ONLY NOW the spectrum "lumières" (the reference's 28 lamps, same
+         colours) appear — layered inside the N's silhouette, then released to drift
+         out left/right across the screen; the streaks dissolve before the name
    3.60  name resolves letter by letter, underline + role
    7.00  hand over to the site
 
