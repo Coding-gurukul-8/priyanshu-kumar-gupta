@@ -72,58 +72,98 @@
   "projects": [
     {
       "id": 1,
-      "title": "Project One",
-      "description": "One sentence on the problem this solves and the result you got.",
+      "title": "Stationery World — E-commerce & Inventory Management Platform",
+      "description": "Built a full-stack e-commerce and inventory management platform for a local stationery business, featuring product management, order tracking, inventory auditing, and business operations.",
       "tags": [
-        "Full-Stack",
-        "Data"
+        "React",
+        "Vite",
+        "Tailwind CSS",
+        "Node.js",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Supabase",
+        "JWT",
+        "REST API"
       ],
-      "link": "#",
+      "link": "https://github.com/Coding-gurukul-8/Stationery_World",
       "image": null,
       "featured": true,
-      "role": "Solo developer",
+      "role": "Solo Full-Stack Developer",
       "year": "2026",
-      "status": "Live",
-      "github": "",
-      "demo": "",
+      "status": "Live / Deployed",
+      "github": "https://github.com/Coding-gurukul-8/Stationery_World",
+      "demo": "https://stationery-world.vercel.app/",
       "highlights": [
-        "The problem: who had it and why it mattered",
-        "What you built and the key technical decision you made",
-        "The result: a number, a user count, a time saved"
+        "Full-Stack E-commerce: Built a product browsing and ordering experience for a local stationery business.",
+        "Inventory Management: Implemented inventory tracking and stock movement logs to help maintain accurate product records.",
+        "Order & Audit Tracking: Developed order management and audit logging to improve traceability across business operations.",
+        "Secure Authentication: Implemented JWT-based authentication and bcrypt password hashing.",
+        "Product Image Management: Integrated image uploads using Supabase Storage and image compression for efficient product management.",
+        "Business-Focused Features: Added tiered bargaining with cooldowns, search logging, and profit tracking to support day-to-day business operations."
       ]
     },
     {
       "id": 2,
-      "title": "Project Two",
-      "description": "One sentence on the problem this solves and the result you got.",
+      "title": "DineLUXE — Restaurant Management & Reservation Platform",
+      "description": "Developed a full-stack restaurant management platform with reservation handling, waitlist management, waiter-assisted ordering, and role-based workflows for restaurant owners, administrators, and staff.",
       "tags": [
-        "AI / ML",
-        "Python"
+        "Next.js",
+        "React",
+        "TypeScript",
+        "Tailwind CSS",
+        "Node.js",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Supabase",
+        "REST APIs"
       ],
-      "link": "#",
+      "link": "https://github.com/Coding-gurukul-8/DineLuxe",
       "image": null,
       "featured": true,
-      "role": "ML engineer",
-      "year": "2025",
+      "role": "Full-Stack Developer/ML",
+      "year": "2026",
       "status": "Completed",
-      "github": "",
+      "github": "https://github.com/Coding-gurukul-8/DineLuxe",
       "demo": "",
       "highlights": [
-        "Dataset and approach",
-        "Model / metric you improved and by how much"
+        "Reservation Management: Built workflows for managing restaurant reservations and table availability.",
+        "Waitlist Management: Implemented waitlist handling to organize guests when tables are unavailable.",
+        "Waiter Order Management: Developed workflows for staff to manage customer orders and coordinate service.",
+        "Role-Based Access: Structured separate workflows for owners, administrators, and restaurant staff.",
+        "Database Management: Used PostgreSQL and Prisma to manage restaurant data and relationships.",
+        "Full-Stack Architecture: Integrated a Next.js frontend with an Express.js REST API backend."
       ]
     },
     {
       "id": 3,
-      "title": "Project Three",
-      "description": "One sentence on the problem this solves and the result you got.",
+      "title": " IPL Victory Predictor — Machine Learning Web Application",
+      "description": "Built a machine learning web application that predicts the probability of an IPL team winning a match using match-related inputs and a trained Logistic Regression model.",
       "tags": [
-        "Data Science",
-        "SQL"
+        "Python",
+        "FastAPI",
+        "Scikit-learn",
+        "Logistic Regression",
+        "Machine Learning",
+        "REST API"
       ],
-      "link": "#",
+      "link": "#https://ipl-win-predictor-dllb.onrender.com/",
       "image": null,
-      "featured": false
+      "featured": true,
+      "role": " Full-Stack Developer / Machine Learning Developer",
+      "year": "2026",
+      "status": "Live / Deployed",
+      "demo": "https://ipl-win-predictor-dllb.onrender.com/",
+      "github": "https://github.com/Coding-gurukul-8/ipl-victory-predictor-ml",
+      "highlights": [
+        "Win Probability Prediction: Developed a prediction pipeline to estimate a team's chances of winning based on match inputs.",
+        "Machine Learning Model: Used Scikit-learn's Logistic Regression algorithm to build the prediction model.",
+        "Prediction Pipeline: Integrated the trained model using a serialized pipe.pkl artifact.",
+        "REST API: Built a FastAPI /predict endpoint to accept inputs and return model predictions.",
+        "Data-Driven Approach: Worked with a dataset of approximately 5,000 synthetic records to train and test the prediction workflow.",
+        "Backend Integration: Exposed the model through an API, making it possible for a frontend application to request predictions."
+      ]
     }
   ],
   "experience": [
