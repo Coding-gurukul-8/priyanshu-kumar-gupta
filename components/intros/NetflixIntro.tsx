@@ -1,31 +1,33 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { NetflixN } from "@/components/shared/BrandMarks";
 import { IntroShell, useIntroAudio } from "./IntroShell";
+import {
+  TU, DUM, NAME, TOTAL,
+  CANVAS_W, CANVAS_H,
+  createMarkRenderer, pulseScale, pushState, ambientOpacity, bloomState,
+} from "./netflix/netflixMark";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-/* ── the whole intro on one clock (seconds) ───────────────────────────────
-   0.00  black, silence
-   0.70  "TU"  → left bar rises, right bar follows
-   1.40  diagonal ribbon is drawn in (soft leading edge), finishing exactly on…
-   1.90  "DUM" → the N is complete: one soft pulse + a blurred red bloom behind it.
-         No rays, no streaks, no lines — just the logo and a soft glow.
+/* ── v16: the whole intro on one clock (seconds) ──────────────────────────
+   0.00  near-black; a faint red atmosphere breathes in behind the centre
+   0.70  "TU"  → left bar rises as strands of light (soft, ragged leading edge),
+                 right bar follows a beat later
+   1.24  the diagonal ribbon is lit along its own axis, top-left → bottom-right,
+         arriving exactly on…
+   1.90  "DUM" → the N is complete: one warm flush + soft bloom, then a glint
+                 slides down the ribbon and the light settles
    2.60  N flies toward the camera and fades
-   3.60  name resolves letter by letter, then underline + role
+   3.60  name resolves letter by letter, underline + role
    7.00  hand over to the site
-   Smoothness rules: only transform + opacity are animated (no filters), every layer
-   is small and pre-rendered, and each layer has ONE continuous motion — the pulse and
-   the push live on separate wrappers so nothing stops and restarts between keyframes. */
-const TU = 0.7;
-const DIAG_LEN = 0.5;
-const DUM = 1.9;
-const PUSH = 2.6;
-const NAME = 3.6;
-const TOTAL = 7.0;
-const PUSH_LEN = 1.0;
+
+   The N itself is a single <canvas> (see netflix/netflixMark.ts) driven by one
+   requestAnimationFrame loop reading performance.now(), so motion is frame-rate
+   independent; the glow layers are plain transform/opacity writes from that same
+   loop — nothing is animated by separate, drifting clocks. */
 
 const GPU = { willChange: "transform, opacity", backfaceVisibility: "hidden" } as const;
 
@@ -33,58 +35,104 @@ export function NetflixIntro({ onComplete }: { onComplete: () => void }) {
   const { data: { profile } } = usePortfolioData();
   const letters = profile.firstName.toUpperCase().split("");
 
+  const wrapRef = useRef<HTMLDivElement>(null);      // push + pulse
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ambientRef = useRef<HTMLDivElement>(null);
+  const bloomRef = useRef<HTMLDivElement>(null);
+  const haloRef = useRef<HTMLDivElement>(null);
+
   // two separate hits, each on its own beat of the visual timeline
   useIntroAudio([[TU, "netflixTu"], [DUM, "netflixDum"]], TOTAL);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
+    const renderer = createMarkRenderer(canvas);
+
+    const fit = () => {
+      const w = canvas.getBoundingClientRect().width || canvas.clientWidth;
+      if (w > 0) renderer.resize(w, (w * CANVAS_H) / CANVAS_W, window.devicePixelRatio || 1);
+    };
+    fit();
+    const ro = new ResizeObserver(() => { fit(); frame(performance.now()); });
+    ro.observe(canvas);
+
+    const t0 = performance.now();
+    let raf = 0;
+    let done = false;
+
+    function frame(now: number) {
+      const t = (now - t0) / 1000;
+      const lit = renderer.draw(t);
+
+      const push = pushState(t);
+      wrap!.style.transform = `translate3d(0,0,0) scale(${(pulseScale(t) * push.scale).toFixed(4)})`;
+      wrap!.style.opacity = push.opacity.toFixed(3);
+
+      if (ambientRef.current) ambientRef.current.style.opacity = (ambientOpacity(t) * (1 - lit * 0.55)).toFixed(3);
+      if (haloRef.current) haloRef.current.style.opacity = (lit * lit).toFixed(3);
+      if (bloomRef.current) {
+        const b = bloomState(t);
+        bloomRef.current.style.opacity = b.opacity.toFixed(3);
+        bloomRef.current.style.transform = `scale(${b.scale.toFixed(4)})`;
+      }
+      if (push.opacity <= 0 && t > NAME - 0.2) done = true; // N is gone — stop spending frames
+    }
+
+    const loop = (now: number) => {
+      frame(now);
+      if (!done) raf = requestAnimationFrame(loop);
+    };
+    frame(t0);                       // first frame is pure black, drawn before paint
+    raf = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
+
   return (
     <IntroShell bg="#000" duration={TOTAL * 1000} onComplete={onComplete} fallbackName={profile.fullName}>
-      {/* faint halo under the bars on TU so the N doesn't pop out of pure black */}
-      <motion.div
+      {/* A — atmosphere: restrained red haze that gives the black some depth */}
+      <div
+        ref={ambientRef}
         className="absolute pointer-events-none"
-        style={{ ...GPU, width: "56vmin", height: "56vmin", background: "radial-gradient(circle, rgba(229,9,20,0.20), transparent 65%)" }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 1, 0] }}
-        transition={{ delay: TU, duration: DUM - TU + 0.5, times: [0, 0.5, 1], ease: ["easeOut", "easeInOut"] }}
+        style={{ ...GPU, opacity: 0, width: "78vmin", height: "78vmin", background: "radial-gradient(circle, rgba(229,9,20,0.17), rgba(229,9,20,0.05) 42%, transparent 66%)" }}
       />
 
-      {/* the DUM bloom — a wide, soft, pre-blurred red glow (a gradient, not a filter) */}
-      <motion.div
+      {/* DUM bloom — wide, soft, pre-blurred (a gradient, not a filter) */}
+      <div
+        ref={bloomRef}
         className="absolute pointer-events-none"
-        style={{ ...GPU, width: "130vmin", height: "130vmin", background: "radial-gradient(circle, rgba(229,9,20,0.42) 0%, rgba(229,9,20,0.16) 32%, rgba(229,9,20,0.05) 52%, transparent 68%)" }}
-        initial={{ opacity: 0, scale: 0.7 }}
-        animate={{ opacity: [0, 1, 0], scale: [0.7, 1, 1.35] }}
-        transition={{ delay: DUM, duration: 1.9, times: [0, 0.2, 1], ease: ["easeOut", "easeInOut"] }}
+        style={{ ...GPU, opacity: 0, width: "130vmin", height: "130vmin", background: "radial-gradient(circle, rgba(229,9,20,0.40) 0%, rgba(229,9,20,0.15) 32%, rgba(229,9,20,0.05) 52%, transparent 68%)" }}
       />
 
-      {/* the N — outer layer: fly toward the camera. inner layer: the DUM pulse. */}
-      <motion.div
+      {/* the N — one wrapper carries the DUM pulse and the push as ONE continuous scale */}
+      <div
+        ref={wrapRef}
         className="relative"
-        style={{ ...GPU, width: "min(26vh, 30vw)" }}
-        initial={{ scale: 1, opacity: 1 }}
-        animate={{ scale: 2.6, opacity: 0 }}
-        transition={{
-          scale: { delay: PUSH, duration: PUSH_LEN, ease: [0.55, 0, 0.9, 0.45] },
-          opacity: { delay: PUSH + PUSH_LEN * 0.35, duration: PUSH_LEN * 0.65, ease: "easeIn" },
-        }}
+        style={{ ...GPU, width: "min(26vh, 30vw)", aspectRatio: "100 / 150" }}
+        aria-hidden
       >
-        <motion.div
-          style={GPU}
-          initial={{ scale: 1 }}
-          animate={{ scale: [1, 1.06, 1] }}
-          transition={{ delay: DUM, duration: 0.55, times: [0, 0.4, 1], ease: ["easeOut", "easeInOut"] }}
-        >
-          {/* static soft glow hugging the mark */}
-          <div className="absolute -inset-[22%] pointer-events-none" style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.34), transparent)" }} />
-          <NetflixN
-            className="relative w-full h-auto"
-            start={TU}
-            barDur={0.55}
-            barGap={0.14}
-            diagStart={DUM - DIAG_LEN}
-            diagDur={DIAG_LEN}
-          />
-        </motion.div>
-      </motion.div>
+        {/* glow that grows with the letter and hugs it */}
+        <div
+          ref={haloRef}
+          className="absolute -inset-[22%] pointer-events-none"
+          style={{ opacity: 0, background: "radial-gradient(closest-side, rgba(229,9,20,0.30), transparent)" }}
+        />
+        <canvas
+          ref={canvasRef}
+          className="absolute block"
+          style={{
+            left: `${(-8 / 100) * 100}%`,
+            top: `${(-8 / 150) * 100}%`,
+            width: `${(CANVAS_W / 100) * 100}%`,
+            height: `${(CANVAS_H / 150) * 100}%`,
+          }}
+        />
+      </div>
 
       {/* name — letter by letter on transform/opacity */}
       <div className="absolute text-center px-6">
