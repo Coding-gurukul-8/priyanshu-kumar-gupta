@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { HELLO_PEN, NAMASTE, ScriptWord } from "@/lib/appleScripts";
+import { HELLO_TUBE, NAMASTE, ScriptWord } from "@/lib/appleScripts";
 import { AppleLogo } from "@/components/shared/BrandMarks";
 import { IntroShell, useIntroAudio } from "./IntroShell";
 
@@ -11,7 +11,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── one clock (seconds) ──────────────────────────────────────────────────
    0.25  startup chord
-   0.60  "hello" is WRITTEN as one continuous pen stroke (2.8s) → holds → lifts away 4.0
+   0.60  "hello" is WRITTEN in Apple's own lettering as a solid tube (2.8s) → holds → lifts away 4.0
    4.30  "नमस्ते" is WRITTEN stroke by stroke with pen lifts, then the top bar (2.4s) → lifts away 7.2
    7.70  mark + name resolve, monochrome
   10.50  hand over to the site */
@@ -35,12 +35,12 @@ const penEase = (t: number) => 0.55 * t + 0.45 * (0.5 - 0.5 * Math.cos(Math.PI *
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Shared entrance/exit for a greeting: fades in as the pen lands, lifts away at `out`. */
-function GreetingFrame({ start, out, children }: { start: number; out: number; children: React.ReactNode }) {
+function GreetingFrame({ start, out, children, width = "min(88vw, 720px)" }: { start: number; out: number; children: React.ReactNode; width?: string }) {
   const total = out + FADE - start;
   return (
     <motion.div
       className="absolute"
-      style={{ width: "min(88vw, 720px)", willChange: "transform, opacity" }}
+      style={{ width, willChange: "transform, opacity" }}
       initial={{ opacity: 0, y: 0, scale: 1 }}
       animate={{ opacity: [0, 1, 1, 0], y: [0, 0, 0, -16], scale: [1, 1, 1, 1.03] }}
       transition={{ delay: start - 0.05, duration: total + 0.05, times: [0, 0.01, (out - start) / total, 1], ease: "easeInOut" }}
@@ -51,39 +51,50 @@ function GreetingFrame({ start, out, children }: { start: number; out: number; c
 }
 
 /**
- * "hello" — a real pen stroke. The word is ONE continuous line of uniform width (monoline
- * cursive, like the original), so writing it is just a stroke animation: the ink grows along
- * the path from the first touch to the last flick of the tail, with a glowing pen tip riding
- * the exact point being drawn. The pen speeds up on the long strokes and eases into the
- * turns of the loops. Driven by one rAF clock, written straight to the DOM.
+ * "hello" — Apple's own lettering, written as a solid tube. The word is traced from the real
+ * thing as three pen strokes (see HELLO_TUBE); each is drawn as a thick, round-capped gradient
+ * stroke, so the ink is fully solid (not an outline) with only a tight, soft glow.
+ * One continuous pen clock runs across the strokes — it eases in and
+ * out once, never stalling between strokes — and a glowing tip rides the point being written.
+ * Driven by one rAF clock, written straight to the DOM.
  */
-function PenWriter({ d, viewBox, strokeWidth, start, len, out }: {
-  d: string; viewBox: [number, number, number, number]; strokeWidth: number; start: number; len: number; out: number;
+function PenWriter({ strokes, viewBox, strokeWidth, start, len, out }: {
+  strokes: string[]; viewBox: [number, number, number, number]; strokeWidth: number; start: number; len: number; out: number;
 }) {
   const uid = useId().replace(/:/g, "");
   const [vx, vy, vw, vh] = viewBox;
-  const inkRef = useRef<SVGPathElement>(null);
-  const haloRef = useRef<SVGPathElement>(null);
-  const measureRef = useRef<SVGPathElement>(null);
-  const tipRef = useRef<SVGGElement>(null);
+  const n = strokes.length;
+  const measureRefs = useRef<(SVGPathElement | null)[]>([]);
+  const inkRefs = useRef<(SVGPathElement | null)[]>([]);
+  const glowRefs = useRef<(SVGPathElement | null)[]>([]);
+    const tipRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const t0 = performance.now();
-    const m = measureRef.current;
-    const L = m ? m.getTotalLength() : 1;
+    const lens = measureRefs.current.map((m) => (m ? m.getTotalLength() : 1));
+    const L = lens.reduce((a, v) => a + v, 0);
+    const offs = lens.map((_, k) => lens.slice(0, k).reduce((a, v) => a + v, 0));
     let raf = 0;
     const frame = () => {
       const t = (performance.now() - t0) / 1000 - start;
       const u = clamp(t / len);
-      const p = penEase(u);
-      const off = String(1 - p);
-      if (inkRef.current) inkRef.current.style.strokeDashoffset = off;
-      if (haloRef.current) haloRef.current.style.strokeDashoffset = off;
+      const dist = penEase(u) * L;
+      let tip: [number, number] | null = null;
+      for (let k = 0; k < n; k++) {
+        const f = clamp((dist - offs[k]) / lens[k]);
+        const off = String(1 - f);
+        const vis = f > 0 ? "1" : "0";
+        for (const r of [inkRefs, glowRefs]) {
+          const el = r.current[k];
+          if (el) { el.style.strokeDashoffset = off; el.style.opacity = vis; }
+        }
+        const m = measureRefs.current[k];
+        if (m && f > 0 && f < 1) { const pt = m.getPointAtLength(f * lens[k]); tip = [pt.x, pt.y]; }
+      }
       const g = tipRef.current;
-      if (g && m) {
-        if (u > 0 && u < 1) {
-          const pt = m.getPointAtLength(p * L);
-          g.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+      if (g) {
+        if (tip && u > 0 && u < 1) {
+          g.setAttribute("transform", `translate(${tip[0]} ${tip[1]})`);
           g.style.opacity = String(clamp(u / 0.03) * clamp((1 - u) / 0.04 + 0.2));
         } else g.style.opacity = "0";
       }
@@ -91,10 +102,13 @@ function PenWriter({ d, viewBox, strokeWidth, start, len, out }: {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [start, len]);
+  }, [start, len, n]);
+
+  const dash = { pathLength: 1, strokeDasharray: "1 2", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  const hidden = { strokeDashoffset: 1, opacity: 0 };
 
   return (
-    <GreetingFrame start={start} out={out}>
+    <GreetingFrame start={start} out={out} width="min(90vw, 840px)">
       <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} className="w-full h-auto overflow-visible" role="img" aria-label="hello">
         <defs>
           <linearGradient id={`${uid}ink`} gradientUnits="userSpaceOnUse" x1={vx} y1="0" x2={vx + vw} y2="0">
@@ -106,17 +120,21 @@ function PenWriter({ d, viewBox, strokeWidth, start, len, out }: {
             <stop offset="1" stopColor="#bf5af2" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {/* invisible copy used only to measure length / locate the pen tip */}
-        <path ref={measureRef} d={d} fill="none" stroke="none" />
-        {/* soft halo (plain wide stroke — no filter) */}
-        <path ref={haloRef} d={d} fill="none" stroke={`url(#${uid}ink)`} strokeOpacity={0.1} strokeWidth={strokeWidth * 4.5}
-          strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 2" style={{ strokeDashoffset: 1 }} />
-        {/* the ink */}
-        <path ref={inkRef} d={d} fill="none" stroke={`url(#${uid}ink)`} strokeWidth={strokeWidth}
-          strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 2" style={{ strokeDashoffset: 1 }} />
+        {/* invisible copies used only to measure length / locate the pen tip */}
+        {strokes.map((d, k) => <path key={`m${k}`} ref={(el) => { measureRefs.current[k] = el; }} d={d} fill="none" stroke="none" />)}
+        {/* soft glow (plain wide stroke — no filter, so it stays fluid) */}
+        {strokes.map((d, k) => (
+          <path key={`g${k}`} ref={(el) => { glowRefs.current[k] = el; }} d={d} fill="none" stroke={`url(#${uid}ink)`}
+            strokeOpacity={0.1} strokeWidth={strokeWidth * 1.55} {...dash} style={hidden} />
+        ))}
+        {/* the ink: solid gradient tube */}
+        {strokes.map((d, k) => (
+          <path key={`i${k}`} ref={(el) => { inkRefs.current[k] = el; }} d={d} fill="none" stroke={`url(#${uid}ink)`}
+            strokeWidth={strokeWidth} {...dash} style={hidden} />
+        ))}
         <g ref={tipRef} style={{ opacity: 0 }}>
-          <circle r={22} fill={`url(#${uid}tip)`} />
-          <circle r={4.2} fill="#fff" />
+          <circle r={strokeWidth * 0.9} fill={`url(#${uid}tip)`} />
+          <circle r={strokeWidth * 0.17} fill="#fff" />
         </g>
       </svg>
     </GreetingFrame>
@@ -298,7 +316,7 @@ export function AppleIntro({ onComplete }: { onComplete: () => void }) {
         transition={{ delay: NAMASTE_OUT - 0.2, duration: 2.4, ease: "easeOut" }}
       />
 
-      <PenWriter d={HELLO_PEN.d} viewBox={HELLO_PEN.viewBox} strokeWidth={HELLO_PEN.strokeWidth} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} />
+      <PenWriter strokes={HELLO_TUBE.strokes} viewBox={HELLO_TUBE.viewBox} strokeWidth={HELLO_TUBE.strokeWidth} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} />
       <ScriptWriter word={NAMASTE} start={NAMASTE_AT} len={NAMASTE_LEN} out={NAMASTE_OUT} weight={2.6} />
 
       {/* name: flat white, lightly stepped to grey — monochrome */}
