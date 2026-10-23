@@ -1,0 +1,222 @@
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useApp } from "@/lib/AppContext";
+import { ExtraSections, ExpDetail } from "@/components/shared/ExtraSections";
+import { usePortfolioData } from "@/lib/PortfolioDataContext";
+import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
+import { Reveal } from "@/components/shared/Reveal";
+import { TiltCard } from "@/components/shared/TiltCard";
+import { TextScramble } from "@/components/shared/TextScramble";
+
+function Stars({ value }: { value: number }) {
+  return <span className="text-[#FF9900] text-sm">{"★".repeat(value)}{"☆".repeat(5-value)}</span>;
+}
+
+export function AmazonSite() {
+  const { switchCompany, openGame, playSound } = useApp();
+  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+  const [cart, setCart] = useState<number[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+
+  function toggleCart(id: number) {
+    setCart(c => {
+      const has = c.includes(id);
+      playSound(has ? "click" : "pop");
+      return has ? c.filter(x => x !== id) : [...c, id];
+    });
+  }
+  const cartedProjects = projects.filter(p => cart.includes(p.id));
+
+  return (
+    <div className="min-h-screen" style={{ background:"var(--bg)", color:"var(--text)" }}>
+      <nav className="sticky top-0 z-[100]" style={{ background:"var(--accent-3)" }}>
+        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
+          <span className="font-display font-extrabold text-lg tracking-wide text-white">
+            priyanshu<span style={{ color:"var(--accent)" }}>.</span>
+          </span>
+          <div className="hidden md:flex items-center flex-1 max-w-md bg-white rounded-md overflow-hidden">
+            <input disabled placeholder="Search projects, skills, experience" className="flex-1 px-3 py-2 text-sm text-black outline-none" />
+            <span className="px-3 py-2" style={{ background:"var(--accent)" }}>🔍</span>
+          </div>
+          <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/85">
+            {["About","Projects","Experience","Contact"].map(l => (
+              <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-white transition-colors">{l}</a>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 relative">
+            <button onClick={openGame} className="w-9 h-9 rounded flex items-center justify-center bg-white/10 text-white">🎮</button>
+            <button onClick={() => setCartOpen(o => !o)} className="relative w-9 h-9 rounded flex items-center justify-center bg-white/10 text-white">
+              🛒
+              <AnimatePresence>
+                {cart.length > 0 && (
+                  <motion.span initial={{ scale:0 }} animate={{ scale:1 }} exit={{ scale:0 }}
+                    className="absolute -top-1.5 -right-1.5 text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center"
+                    style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}>
+                    {cart.length}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+            <button onClick={switchCompany} className="text-xs font-bold border border-white/25 text-white rounded px-3 py-2">↺</button>
+
+            <AnimatePresence>
+              {cartOpen && (
+                <motion.div initial={{ opacity:0, y:-8, scale:0.97 }} animate={{ opacity:1, y:0, scale:1 }} exit={{ opacity:0, y:-8 }}
+                  className="absolute top-12 right-0 w-72 rounded-lg border p-4 z-50"
+                  style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+                  <p className="font-bold text-sm mb-2">Your cart ({cart.length})</p>
+                  {cartedProjects.length === 0
+                    ? <p className="text-sm" style={{ color:"var(--text-muted)" }}>No projects added yet.</p>
+                    : <ul className="space-y-2 mb-3">
+                        {cartedProjects.map(p => (
+                          <li key={p.id} className="text-sm flex justify-between items-center">
+                            <span>{p.title}</span>
+                            <button onClick={() => toggleCart(p.id)} className="text-xs" style={{ color:"var(--accent)" }}>Remove</button>
+                          </li>
+                        ))}
+                      </ul>
+                  }
+                  <a href="#contact" className="block text-center font-bold text-sm py-2 rounded" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}>
+                    Proceed to Hire →
+                  </a>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </nav>
+
+      {/* PRODUCT PAGE hero */}
+      <header id="about" className="max-w-6xl mx-auto px-6 py-12 grid md:grid-cols-[0.9fr_1.1fr] gap-10">
+        <Reveal>
+          <Avatar shape="rounded" className="w-full aspect-square mb-3" />
+        </Reveal>
+        <Reveal delay={0.1}>
+          <h1 className="font-display font-extrabold text-3xl mb-2">
+            <TextScramble text={profile.fullName} trigger delay={0.1} />
+          </h1>
+          <div className="flex items-center gap-2 mb-3"><Stars value={5} /><span className="text-sm" style={{ color:"var(--accent)" }}>(127 reviews)</span></div>
+          <p className="mb-4" style={{ color:"var(--text-muted)" }}>{profile.role}</p>
+          <div className="mb-5"><span className="text-3xl font-extrabold">FREE</span><span className="ml-2 text-sm" style={{ color:"var(--text-muted)" }}>— Available now, ships immediately</span></div>
+          <p className="mb-6 max-w-md" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
+          <div className="flex gap-3 flex-wrap mb-6">
+            <motion.a href="#projects" className="px-6 py-3 rounded-full font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
+            <motion.a href="#contact" className="px-6 py-3 rounded-full font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>Contact seller</motion.a>
+          </div>
+          <div className="rounded-lg border p-4 text-sm space-y-1" style={{ borderColor:"var(--border)", background:"var(--surface)" }}>
+            <p><b>Based in:</b> {profile.location}</p>
+            <p><b>Currently:</b> {profile.status}</p>
+            <p><b>Open to:</b> {profile.openTo}</p>
+          </div>
+        </Reveal>
+      </header>
+
+      {/* SKILLS as tag cloud */}
+      <section className="max-w-6xl mx-auto px-6 py-8">
+        <Reveal>
+          <h2 className="font-display font-bold text-xl mb-4">Frequently built together</h2>
+          <div className="flex flex-wrap gap-3">
+            {skills.flatMap(s => s.tags).map((t,i) => (
+              <motion.span key={t+i} className="text-xs font-bold px-3 py-1.5 rounded-full border" style={{ borderColor:"var(--border)", background:"var(--surface)" }}
+                whileHover={{ scale:1.08, borderColor:"var(--accent)" }}>
+                {t}
+              </motion.span>
+            ))}
+          </div>
+        </Reveal>
+      </section>
+
+      {/* PROJECTS as product cards */}
+      <section id="projects" className="max-w-6xl mx-auto px-6 py-10">
+        <Reveal className="mb-6">
+          <h2 className="font-display font-bold text-2xl">Results for &quot;great engineer&quot;</h2>
+        </Reveal>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {projects.map((p,i) => (
+            <Reveal key={p.id} delay={i*0.06}>
+              <TiltCard className="rounded-lg border overflow-hidden" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+                <ProjectThumb title={p.title} image={p.image} className="h-40" />
+                <div className="p-4">
+                  <h3 className="font-bold text-sm mb-1">{p.title}</h3>
+                  <Stars value={4+(p.id%2)} />
+                  <p className="text-sm my-2" style={{ color:"var(--text-muted)" }}>{p.description}</p>
+                  <p className="font-bold mb-3">Open Source <span className="font-normal text-xs" style={{ color:"var(--text-muted)" }}>· Case study</span></p>
+                  <motion.button onClick={() => toggleCart(p.id)}
+                    className="w-full py-2 rounded font-bold text-sm border"
+                    style={{
+                      background: cart.includes(p.id) ? "var(--surface-2)" : "var(--accent)",
+                      color: cart.includes(p.id) ? "var(--text)" : "var(--accent-contrast)",
+                      borderColor: cart.includes(p.id) ? "var(--border)" : "transparent",
+                    }}
+                    whileHover={{ scale:1.02 }} whileTap={{ scale:0.97 }}>
+                    {cart.includes(p.id) ? "✓ Added to cart" : "Add to cart"}
+                  </motion.button>
+                </div>
+              </TiltCard>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* EXPERIENCE as order tracker */}
+      <section id="experience" className="max-w-6xl mx-auto px-6 py-10">
+        <Reveal className="mb-8"><h2 className="font-display font-bold text-2xl">Order history</h2></Reveal>
+        <div className="space-y-6">
+          {experience.map((e,i) => (
+            <Reveal key={i} delay={i*0.08} className="rounded-lg border p-5" style={{ borderColor:"var(--border)", background:"var(--surface)" }}>
+              <div className="flex items-center gap-2 mb-3 text-xs font-bold flex-wrap">
+                {["Applied","Learning","Shipped"].map((label,si) => (
+                  <div key={label} className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}>✓</span>
+                    <span style={{ color:"var(--text-muted)" }}>{label}</span>
+                    {si < 2 && <span className="w-8 h-px" style={{ background:"var(--border)" }} />}
+                  </div>
+                ))}
+              </div>
+              <h3 className="font-bold">{e.role}</h3>
+              <p className="text-xs font-bold mb-1" style={{ color:"var(--accent)" }}>{e.org} · {e.dates}</p>
+              <p className="text-sm" style={{ color:"var(--text-muted)" }}>{e.description}</p>
+                <ExpDetail e={e} />
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 py-10">
+        <Reveal className="rounded-lg border p-8 flex flex-wrap items-center justify-between gap-6" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+          <div>
+            <h2 className="font-display font-bold text-xl mb-1">Customers who viewed this also played</h2>
+            <p style={{ color:"var(--text-muted)" }}>A 20-second debugging reflex game.</p>
+          </div>
+          <motion.button onClick={openGame} className="px-6 py-3 rounded-full font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>🎮 Play Bug Squash</motion.button>
+        </Reveal>
+      </section>
+
+      <ExtraSections />
+
+      <footer id="contact" className="border-t" style={{ borderColor:"var(--border)" }}>
+        <div className="max-w-6xl mx-auto px-6 py-10 grid sm:grid-cols-3 gap-8">
+          <div>
+            <h3 className="font-bold mb-3">Get in touch</h3>
+            <p className="text-sm" style={{ color:"var(--text-muted)" }}>Open to roles, collabs, or just interesting conversations.</p>
+          </div>
+          <div>
+            <h3 className="font-bold mb-3">Links</h3>
+            <ul className="space-y-2 text-sm" style={{ color:"var(--text-muted)" }}>
+              <li><a href={`mailto:${profile.email}`} className="hover:text-[var(--accent)] transition-colors">✉ Email</a></li>
+              <li><a href={profile.socials.github} className="hover:text-[var(--accent)] transition-colors">⌥ GitHub</a></li>
+              <li><a href={profile.socials.linkedin} className="hover:text-[var(--accent)] transition-colors">in LinkedIn</a></li>
+            </ul>
+          </div>
+          <div className="flex flex-col sm:items-end justify-between gap-4">
+            <a href="/edit" className="text-xs font-bold opacity-50 hover:opacity-100 transition-opacity self-start sm:self-end">✎ Edit</a>
+            <button onClick={switchCompany} className="text-xs font-bold border rounded-full px-3 py-2 self-start sm:self-end" style={{ borderColor:"var(--border)" }}>↺ Switch company</button>
+            <p className="text-xs" style={{ color:"var(--text-muted)" }}>© {new Date().getFullYear()} {profile.fullName}</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

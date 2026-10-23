@@ -1,0 +1,185 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
+import { useApp } from "@/lib/AppContext";
+import { ExtraSections, ExpDetail } from "@/components/shared/ExtraSections";
+import { usePortfolioData } from "@/lib/PortfolioDataContext";
+import { ProjectThumb } from "@/components/shared/Avatar";
+import { Reveal } from "@/components/shared/Reveal";
+import { TiltCard } from "@/components/shared/TiltCard";
+import { TextScramble } from "@/components/shared/TextScramble";
+import { Project } from "@/lib/types";
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+function ApNav() {
+  const { switchCompany, openGame } = useApp();
+  const { data: { profile } } = usePortfolioData();
+  const { scrollY } = useScroll();
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+  useMotionValueEvent(scrollY, "change", y => {
+    setHidden(y > lastY.current && y > 120);
+    lastY.current = y;
+  });
+  return (
+    <motion.nav animate={{ y: hidden ? -70 : 0 }} transition={{ duration:0.35, ease:EASE }}
+      className="fixed top-0 inset-x-0 z-[100] glass border-b border-white/10"
+      style={{ background:"rgba(0,0,0,0.6)" }}>
+      <div className="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between text-sm">
+        <span className="font-semibold tracking-tight">{profile.firstName}</span>
+        <div className="hidden sm:flex items-center gap-6 text-white/80 font-medium">
+          {["about","skills","projects","experience","contact"].map(s => (
+            <a key={s} href={`#${s}`} className="hover:text-white transition-colors capitalize">{s}</a>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={openGame} className="w-8 h-8 rounded-full flex items-center justify-center border border-white/20 text-sm" aria-label="Play Breakout" title="Play Breakout">🎮</button>
+          <button onClick={switchCompany} className="text-xs font-bold border border-white/20 rounded-full px-3 py-1.5">↺</button>
+        </div>
+      </div>
+    </motion.nav>
+  );
+}
+
+function ApHero() {
+  const { data: { profile } } = usePortfolioData();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start","end start"] });
+  const scale = useTransform(scrollYProgress, [0,1], [1,0.82]);
+  const opacity = useTransform(scrollYProgress, [0,0.8], [1,0]);
+  const y = useTransform(scrollYProgress, [0,1], [0,-60]);
+
+  return (
+    <header ref={ref} className="h-[140vh] relative">
+      <div className="sticky top-0 h-screen flex flex-col items-center justify-center text-center px-6 overflow-hidden">
+        <motion.div style={{ scale, opacity, y }} className="flex flex-col items-center">
+          <p className="text-white/60 text-sm font-medium mb-4 tracking-wide">{profile.role}</p>
+          <h1 className="font-semibold text-white leading-[0.98] mb-6" style={{ fontSize:"clamp(3rem,9vw,7rem)" }}>
+            <TextScramble text={`${profile.firstName}.`} trigger delay={0.1} />
+          </h1>
+          <p className="text-white/70 max-w-md mb-8">{profile.bio}</p>
+          <div className="flex gap-4">
+            <motion.a href="#projects" className="bg-white text-black font-medium px-6 py-3 rounded-full" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View work</motion.a>
+            <a href="#contact" className="text-[#2997ff] font-medium px-6 py-3">Get in touch ›</a>
+          </div>
+        </motion.div>
+      </div>
+    </header>
+  );
+}
+
+function ApParallaxProject({ p, i }: { p: Project; i: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end","end start"] });
+  const y = useTransform(scrollYProgress, [0,1], [60,-60]);
+  return (
+    <div ref={ref} className={`grid md:grid-cols-2 gap-10 items-center py-20 ${i%2 ? "md:[&>*:first-child]:order-2" : ""}`}>
+      <motion.div style={{ y }}>
+        <ProjectThumb title={p.title} image={p.image} className="w-full aspect-[4/3] rounded-3xl" />
+      </motion.div>
+      <Reveal>
+        <p className="text-[#2997ff] text-sm font-semibold mb-2">{p.tags.join(" · ")}</p>
+        <h3 className="text-white font-semibold mb-3" style={{ fontSize:"clamp(1.6rem,3vw,2.2rem)" }}>{p.title}</h3>
+        <p className="text-white/60 mb-5 max-w-sm">{p.description}</p>
+        <a href={p.link} className="text-[#2997ff] font-medium">Learn more ›</a>
+      </Reveal>
+    </div>
+  );
+}
+
+export function AppleSite() {
+  const { switchCompany, openGame } = useApp();
+  const { data: { profile, skills, projects, experience } } = usePortfolioData();
+
+  return (
+    <div className="min-h-screen bg-black text-white">
+      <ApNav />
+      <ApHero />
+
+      <section id="about" className="px-6 py-24 text-center max-w-2xl mx-auto">
+        <Reveal>
+          <p className="text-[#2997ff] text-sm font-semibold mb-3">About</p>
+          <p className="text-white/80 leading-relaxed mb-4" style={{ fontSize:"clamp(1.1rem,2.4vw,1.5rem)" }}>{profile.bio}</p>
+          <p className="text-white/50">{profile.bioSecondary}</p>
+        </Reveal>
+      </section>
+
+      <section id="skills" className="px-6 pb-10">
+        <Reveal className="text-center mb-6">
+          <p className="text-[#2997ff] text-sm font-semibold mb-2">Skills</p>
+          <h2 className="font-semibold text-3xl">Three pillars. One engineer.</h2>
+        </Reveal>
+        <div className="max-w-3xl mx-auto">
+          {skills.map((s,i) => (
+            <TiltCard key={s.id}
+              className="sticky rounded-[28px] border border-white/10 p-10 mb-6"
+              style={{ top:`${96+i*18}px`, background:"linear-gradient(135deg,var(--surface),#0c0c0e)", zIndex:i+1 }}>
+              <h3 className="font-semibold text-2xl mb-2">{s.title}</h3>
+              <p className="text-white/60 mb-4 max-w-md">{s.description}</p>
+              <div className="flex flex-wrap gap-2">
+                {s.tags.map(t => <span key={t} className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white/10">{t}</span>)}
+              </div>
+            </TiltCard>
+          ))}
+        </div>
+      </section>
+
+      <section id="projects" className="px-6 py-10 max-w-4xl mx-auto">
+        <Reveal className="text-center mb-6">
+          <p className="text-[#2997ff] text-sm font-semibold mb-2">Projects</p>
+          <h2 className="font-semibold text-3xl">Selected work</h2>
+        </Reveal>
+        {projects.map((p,i) => <ApParallaxProject key={p.id} p={p} i={i} />)}
+      </section>
+
+      <section id="experience" className="px-6 py-24 max-w-2xl mx-auto">
+        <Reveal className="text-center mb-10">
+          <p className="text-[#2997ff] text-sm font-semibold mb-2">Experience</p>
+          <h2 className="font-semibold text-3xl">Where I&apos;ve built</h2>
+        </Reveal>
+        <div className="space-y-8">
+          {experience.map((e,i) => (
+            <Reveal key={i} delay={i*0.08} className="border-t border-white/10 pt-6">
+              <p className="text-white/40 text-xs font-semibold mb-1">{e.dates}</p>
+              <h3 className="font-semibold text-lg">{e.role} — {e.org}</h3>
+              <p className="text-white/60 mt-1">{e.description}</p>
+                <ExpDetail e={e} />
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="px-6 py-16 text-center">
+        <Reveal>
+          <h2 className="font-semibold text-2xl mb-3">Think you can out-debug me?</h2>
+          <p className="text-white/60 mb-6 max-w-sm mx-auto">A 20-second reflex game, built because a portfolio should let you play.</p>
+          <motion.button onClick={openGame} className="bg-white text-black font-medium px-7 py-3 rounded-full" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>🎮 Play Breakout</motion.button>
+        </Reveal>
+      </section>
+
+      <section id="contact" className="px-6 py-20 text-center">
+        <Reveal>
+          <p className="text-[#2997ff] text-sm font-semibold mb-2">Contact</p>
+          <h2 className="font-semibold text-3xl mb-8">Let&apos;s talk.</h2>
+          <div className="flex flex-wrap justify-center gap-3">
+            {[{l:"✉ Email",h:`mailto:${profile.email}`},{l:"⌥ GitHub",h:profile.socials.github},{l:"in LinkedIn",h:profile.socials.linkedin}].map(({l,h}) => (
+              <motion.a key={l} href={h} className="px-5 py-3 rounded-full border border-white/15 font-medium hover:border-white/40 transition-colors" whileHover={{ y:-2 }}>{l}</motion.a>
+            ))}
+          </div>
+        </Reveal>
+      </section>
+
+      <ExtraSections />
+
+      <footer className="px-6 py-8 border-t border-white/10 flex flex-wrap justify-between items-center gap-3 text-sm text-white/40">
+        <p>© {new Date().getFullYear()} {profile.fullName}</p>
+        <div className="flex gap-3">
+          <a href="/edit" className="text-xs font-bold opacity-50 hover:opacity-100 transition-opacity">✎ Edit</a>
+          <button onClick={switchCompany} className="text-xs font-bold border border-white/15 rounded-full px-3 py-2">↺ Switch company</button>
+        </div>
+      </footer>
+    </div>
+  );
+}

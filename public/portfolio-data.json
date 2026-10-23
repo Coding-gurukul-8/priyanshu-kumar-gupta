@@ -1,0 +1,315 @@
+{
+  "profile": {
+    "fullName": "Priyanshu Kumar Gupta",
+    "firstName": "Priyanshu",
+    "role": "Data Scientist · AI/ML Engineer · Full-Stack Developer",
+    "tagline": "I turn messy problems into shipped products.",
+    "bio": "Full-Stack Developer and B.Tech CSE student passionate about building impactful, real-world applications.\nExperienced with React, Next.js, Node.js, Express, PostgreSQL, and AI/ML integration.\nTurning ideas into practical products through problem-solving, scalable architecture, and continuous learning.",
+    "bioSecondary": "One project I’m particularly proud of is Stationery World, a full-stack e-commerce and inventory management platform built for a local stationery business. Using React, Node.js, Express, PostgreSQL, and Prisma, I developed features for product management, order tracking, inventory auditing, and business operations. I enjoy turning real-world business problems into practical software solutions and building products that go beyond just working demos.",
+    "location": "Kolkata",
+    "status": "B. Tech 4th Year",
+    "focus": "Data Science · AI/ML · Full-Stack",
+    "openTo": "Internships / collaborations",
+    "availability": "Open to opportunities",
+    "languages": "English, Hindi, Bengali",
+    "interests": [
+      "Open source",
+      "Building in public"
+    ],
+    "email": "priyanshugupta0805@gmail.com",
+    "phone": "6291561692",
+    "resumeUrl": null,
+    "socials": {
+      "github": "https://github.com/Coding-gurukul-8",
+      "linkedin": "",
+      "twitter": "",
+      "website": "",
+      "instagram": "https://www.instagram.com/priyanshuprincegupta/",
+      "leetcode": "https://leetcode.com/u/priyanshugupta0805/",
+      "kaggle": "",
+      "youtube": ""
+    },
+    "avatarSrc": null,
+    "coverSrc": null
+  },
+  "skills": [
+    {
+      "id": "data-science",
+      "title": "Data Science",
+      "description": "Turning messy data into decisions — analysis, modeling, and clear storytelling.",
+      "tags": [
+        "Python",
+        "Pandas",
+        "SQL",
+        "Scikit-learn"
+      ]
+    },
+    {
+      "id": "ai-ml",
+      "title": "AI / ML",
+      "description": "Building and shipping models — from experimentation to production endpoints.",
+      "tags": [
+        "PyTorch",
+        "TensorFlow",
+        "NLP",
+        "LLM APIs"
+      ]
+    },
+    {
+      "id": "full-stack",
+      "title": "Full-Stack",
+      "description": "End-to-end product engineering — frontend, backend, database, deployment.",
+      "tags": [
+        "Next.js",
+        "TypeScript",
+        "Node.js",
+        "PostgreSQL",
+        "Prisma",
+        "Redis"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": 1,
+      "title": "Project One",
+      "description": "One sentence on the problem this solves and the result you got.",
+      "tags": [
+        "Full-Stack",
+        "Data"
+      ],
+      "link": "#",
+      "image": null,
+      "featured": true,
+      "role": "Solo developer",
+      "year": "2026",
+      "status": "Live",
+      "github": "",
+      "demo": "",
+      "highlights": [
+        "The problem: who had it and why it mattered",
+        "What you built and the key technical decision you made",
+        "The result: a number, a user count, a time saved"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Project Two",
+      "description": "One sentence on the problem this solves and the result you got.",
+      "tags": [
+        "AI / ML",
+        "Python"
+      ],
+      "link": "#",
+      "image": null,
+      "featured": true,
+      "role": "ML engineer",
+      "year": "2025",
+      "status": "Completed",
+      "github": "",
+      "demo": "",
+      "highlights": [
+        "Dataset and approach",
+        "Model / metric you improved and by how much"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Project Three",
+      "description": "One sentence on the problem this solves and the result you got.",
+      "tags": [
+        "Data Science",
+        "SQL"
+      ],
+      "link": "#",
+      "image": null,
+      "featured": false
+    }
+  ],
+  "experience": [
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Jan 2026 – Present",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "Internship",
+      "location": "Remote",
+      "bullets": [
+        "Shipped X which improved Y by Z%",
+        "Owned the A → B migration end to end"
+      ],
+      "tech": [
+        "Next.js",
+        "TypeScript",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Dates",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "Freelance",
+      "location": "",
+      "bullets": [],
+      "tech": []
+    },
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Dates",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "",
+      "location": "",
+      "bullets": [],
+      "tech": []
+    }
+  ],
+  "techStack": [
+    {
+      "name": "TypeScript",
+      "category": "Languages",
+      "level": 85
+    },
+    {
+      "name": "Python",
+      "category": "Languages",
+      "level": 80
+    },
+    {
+      "name": "SQL",
+      "category": "Languages",
+      "level": 75
+    },
+    {
+      "name": "Next.js",
+      "category": "Frontend",
+      "level": 85
+    },
+    {
+      "name": "React",
+      "category": "Frontend",
+      "level": 85
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "Frontend",
+      "level": 80
+    },
+    {
+      "name": "Node.js",
+      "category": "Backend",
+      "level": 80
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "Backend",
+      "level": 75
+    },
+    {
+      "name": "Prisma",
+      "category": "Backend",
+      "level": 75
+    },
+    {
+      "name": "Redis",
+      "category": "Backend",
+      "level": 65
+    },
+    {
+      "name": "Pandas",
+      "category": "Data & ML",
+      "level": 75
+    },
+    {
+      "name": "PyTorch",
+      "category": "Data & ML",
+      "level": 60
+    },
+    {
+      "name": "Git",
+      "category": "Tools",
+      "level": 85
+    },
+    {
+      "name": "Docker",
+      "category": "Tools",
+      "level": 60
+    }
+  ],
+  "education": [
+    {
+      "school": "B. P. Poddar Institute of Management and Technology",
+      "degree": "B.Tech — Computer Science and Engineering",
+      "dates": "2023 – 2027",
+      "grade": "CGPA 7.89 / 10",
+      "details": "B.Tech in Computer Science and Engineering\nB.P. Poddar Institute of Management and Technology, Kolkata  \nAffiliated with Maulana Abul Kalam Azad University of Technology (MAKAUT)\n\nCurrently pursuing my undergraduate degree in Computer Science and Engineering, building a strong foundation in software development, data structures and algorithms, database management systems, object-oriented programming, operating systems, and computer networks. Alongside my academic studies, I apply these concepts through hands-on projects involving full-stack web development, REST APIs, database design, and AI/ML integration, with a focus on developing practical solutions to real-world problems."
+    },
+    {
+      "school": "St. Xaviers Institution , Panihati",
+      "degree": "Higher Secondary Education (ISC) | Science Stream",
+      "dates": "2020-2022",
+      "grade": "85%",
+      "details": "Location: H. C. Dutta Road, Panihati, North 24 Parganas, Kolkata – 700114  \n\nI completed my higher secondary education at St. Xavier’s Institution, Panihati, where I studied Physics, Chemistry, Mathematics, and Biology under the ISC curriculum. This combination gave me a broad foundation in scientific and analytical thinking, while Mathematics helped develop the logical reasoning that I continue to apply in Computer Science and software development. My time in the science stream also strengthened my ability to approach problems methodically and understand concepts beyond rote learning."
+    },
+    {
+      "school": "St. Xaviers Institution , Panihati",
+      "degree": "Secondary Education (ICSE)",
+      "dates": "2020",
+      "grade": "89%",
+      "details": "I completed my secondary education at St. Xavier’s Institution, Panihati, under the ICSE curriculum, securing 89% in my Class X board examinations. Studying in the science stream helped me develop a strong foundation in scientific concepts, logical reasoning, and analytical thinking. This early academic experience sparked my interest in understanding how things work and laid the groundwork for my later studies in Computer Science and Engineering."
+    }
+  ],
+  "achievements": [
+    {
+      "title": "Hackathon / certification / award",
+      "issuer": "Organiser or platform",
+      "date": "2026",
+      "description": "One line on what it was and what you did.",
+      "link": ""
+    },
+    {
+      "title": "Another achievement",
+      "issuer": "",
+      "date": "",
+      "description": "",
+      "link": ""
+    }
+  ],
+  "testimonials": [
+    {
+      "name": "Mentor / client / teammate",
+      "role": "Their role, company",
+      "quote": "A genuine one-or-two-sentence quote about working with you. Delete this card if you don't have one yet."
+    }
+  ],
+  "stats": [
+    {
+      "value": "3+",
+      "label": "Projects built"
+    },
+    {
+      "value": "30+",
+      "label": "Technologies used"
+    },
+    {
+      "value": "100+",
+      "label": "Commits this year"
+    },
+    {
+      "value": "3+",
+      "label": "Hackathons / certs"
+    }
+  ],
+  "settings": {
+    "sections": {
+      "stats": true,
+      "caseStudies": true,
+      "techStack": true,
+      "education": true,
+      "achievements": false,
+      "testimonials": false,
+      "contact": true
+    }
+  }
+}

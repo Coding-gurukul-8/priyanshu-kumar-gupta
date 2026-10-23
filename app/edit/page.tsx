@@ -1,0 +1,395 @@
+"use client";
+
+/**
+ * Visual portfolio editor — no login, no code.
+ * Everything you type is autosaved as a DRAFT in this browser, and the live site
+ * (open "/" in another tab) shows the draft instantly.
+ * To make it public: Publish tab → download portfolio-data.json → put it in /public → deploy.
+ */
+
+import { ChangeEvent, CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
+import {
+  PortfolioData,
+  clearDraft,
+  getDefault,
+  loadPublished,
+  mergeData,
+  readDraft,
+  writeDraft,
+} from "@/lib/portfolioStore";
+import { SectionToggles, TechItem } from "@/lib/types";
+
+/* ── styles ─────────────────────────────────────────────────────────── */
+const C = { surface: "#13131f", border: "rgba(255,255,255,0.09)", muted: "#8b8fa8", accent: "#6366f1" };
+const inputStyle: CSSProperties = {
+  background: "#0d0d14", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10,
+  padding: "9px 12px", color: "#e2e8f0", fontSize: 13, width: "100%", outline: "none",
+};
+const labelStyle: CSSProperties = {
+  fontSize: 11, fontWeight: 700, color: C.muted, letterSpacing: "0.06em", textTransform: "uppercase", display: "block", marginBottom: 5,
+};
+const btn = (v: "primary" | "ghost" | "danger" = "primary"): CSSProperties => ({
+  padding: "8px 14px", borderRadius: 10, fontWeight: 700, fontSize: 12, border: "none", cursor: "pointer",
+  background: v === "primary" ? C.accent : v === "danger" ? "#ef4444" : "rgba(255,255,255,0.08)", color: "#fff",
+});
+
+/* ── small inputs ───────────────────────────────────────────────────── */
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <label style={labelStyle}>{label}</label>
+      {children}
+      {hint && <p style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{hint}</p>}
+    </div>
+  );
+}
+const Text = ({ v, set, ph, type = "text" }: { v: string; set: (s: string) => void; ph?: string; type?: string }) => (
+  <input type={type} value={v ?? ""} placeholder={ph} onChange={(e) => set(e.target.value)} style={inputStyle} />
+);
+const Area = ({ v, set, ph, rows = 3 }: { v: string; set: (s: string) => void; ph?: string; rows?: number }) => (
+  <textarea value={v ?? ""} placeholder={ph} rows={rows} onChange={(e) => set(e.target.value)} style={{ ...inputStyle, resize: "vertical" }} />
+);
+/** comma-separated list — commits on blur so typing commas/spaces never fights you */
+const Tags = ({ v, set, ph }: { v: string[]; set: (a: string[]) => void; ph?: string }) => (
+  <input key={(v ?? []).join("|")} defaultValue={(v ?? []).join(", ")} placeholder={ph} style={inputStyle}
+    onBlur={(e) => set(e.target.value.split(",").map((s) => s.trim()).filter(Boolean))}
+    onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+);
+/** one item per line — commits on blur */
+const Lines = ({ v, set, ph, rows = 4 }: { v: string[]; set: (a: string[]) => void; ph?: string; rows?: number }) => (
+  <textarea key={(v ?? []).join("|")} defaultValue={(v ?? []).join("\n")} placeholder={ph} rows={rows} style={{ ...inputStyle, resize: "vertical" }}
+    onBlur={(e) => set(e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} />
+);
+
+/** Resize to ≤900px JPEG so photos stay small enough for the JSON file */
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => reject(new Error("Could not read image"));
+    img.src = url;
+  });
+}
+function ImageField({ v, set }: { v: string | null | undefined; set: (s: string | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (f) set(await fileToDataUrl(f));
+    e.target.value = "";
+  }
+  return (
+    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+      {v && (/* eslint-disable-next-line @next/next/no-img-element */
+        <img src={v} alt="" style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 10, border: `1px solid ${C.border}` }} />
+      )}
+      <div style={{ flex: 1 }}>
+        <input value={v?.startsWith("data:") ? "" : v ?? ""} placeholder={v?.startsWith("data:") ? "Uploaded photo ✓" : "/images/photo.jpg or https://…"}
+          onChange={(e) => set(e.target.value || null)} style={inputStyle} />
+      </div>
+      <button type="button" style={btn("ghost")} onClick={() => ref.current?.click()}>Upload</button>
+      {v && <button type="button" style={btn("ghost")} onClick={() => set(null)}>✕</button>}
+      <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
+    </div>
+  );
+}
+
+/* ── generic list editor ────────────────────────────────────────────── */
+type Kind = "text" | "area" | "tags" | "lines" | "image" | "bool" | "num";
+interface Fld { k: string; label: string; kind?: Kind; ph?: string; hint?: string; half?: boolean }
+
+function ListEditor<T extends object>({
+  title, intro, items, onChange, fields, blank, titleOf, add,
+}: {
+  title: string; intro?: string; items: T[]; onChange: (n: T[]) => void; fields: Fld[];
+  blank: () => T; titleOf: (i: T, idx: number) => string; add: string;
+}) {
+  const [open, setOpen] = useState<number | null>(items.length === 1 ? 0 : null);
+  const upd = (idx: number, patch: Partial<T>) => onChange(items.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  const move = (idx: number, d: number) => {
+    const j = idx + d; if (j < 0 || j >= items.length) return;
+    const n = [...items]; [n[idx], n[j]] = [n[j], n[idx]]; onChange(n); setOpen(j);
+  };
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 700 }}>{title}</h2>
+        <button style={btn()} onClick={() => { onChange([...items, blank()]); setOpen(items.length); }}>+ {add}</button>
+      </div>
+      {intro && <p style={{ fontSize: 12, color: C.muted, marginBottom: 14 }}>{intro}</p>}
+      {items.length === 0 && <p style={{ fontSize: 13, color: C.muted }}>Nothing here yet — this section stays hidden on the site until you add something.</p>}
+      {items.map((it, idx) => {
+        const rec = it as Record<string, unknown>;
+        return (
+          <div key={idx} style={{ background: "#0d0d14", border: `1px solid ${C.border}`, borderRadius: 12, marginBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px" }}>
+              <button onClick={() => setOpen(open === idx ? null : idx)} style={{ flex: 1, textAlign: "left", background: "none", border: "none", color: "#e2e8f0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+                {open === idx ? "▾" : "▸"} {titleOf(it, idx) || <em style={{ color: C.muted }}>Untitled</em>}
+              </button>
+              <button style={btn("ghost")} onClick={() => move(idx, -1)} aria-label="Move up">↑</button>
+              <button style={btn("ghost")} onClick={() => move(idx, 1)} aria-label="Move down">↓</button>
+              <button style={btn("ghost")} onClick={() => { const n = [...items]; n.splice(idx + 1, 0, { ...it, ...("id" in rec ? { id: typeof rec.id === "number" ? Date.now() : `${rec.id}-copy` } : {}) } as T); onChange(n); }}>Copy</button>
+              <button style={btn("danger")} onClick={() => { if (confirm("Delete this item?")) { onChange(items.filter((_, i) => i !== idx)); setOpen(null); } }}>Delete</button>
+            </div>
+            {open === idx && (
+              <div style={{ padding: "4px 14px 14px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
+                {fields.map((f) => {
+                  const val = rec[f.k];
+                  const set = (x: unknown) => upd(idx, { [f.k]: x } as Partial<T>);
+                  const wide = !f.half && f.kind !== "bool" && f.kind !== "num";
+                  return (
+                    <div key={f.k} style={{ gridColumn: wide ? "1 / -1" : undefined }}>
+                      <Field label={f.label} hint={f.hint}>
+                        {f.kind === "area" ? <Area v={(val as string) ?? ""} set={set} ph={f.ph} />
+                          : f.kind === "tags" ? <Tags v={(val as string[]) ?? []} set={set} ph={f.ph} />
+                          : f.kind === "lines" ? <Lines v={(val as string[]) ?? []} set={set} ph={f.ph} />
+                          : f.kind === "image" ? <ImageField v={val as string | null} set={set} />
+                          : f.kind === "bool" ? <label style={{ fontSize: 13, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!val} onChange={(e) => set(e.target.checked)} /> Yes</label>
+                          : f.kind === "num" ? <input type="number" min={0} max={100} value={typeof val === "number" ? val : ""} placeholder={f.ph} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} style={inputStyle} />
+                          : <Text v={(val as string) ?? ""} set={set} ph={f.ph} />}
+                      </Field>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── page ───────────────────────────────────────────────────────────── */
+const TABS = ["Profile", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
+type Tab = (typeof TABS)[number];
+
+export default function EditPage() {
+  const [data, setData] = useState<PortfolioData | null>(null);
+  const [tab, setTab] = useState<Tab>("Profile");
+  const [msg, setMsg] = useState("");
+  const [saveFail, setSaveFail] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    loadPublished().then((pub) => {
+      const d = readDraft();
+      setData(d ? mergeData(pub, d) : pub);
+      loaded.current = true;
+    });
+  }, []);
+
+  // autosave draft
+  useEffect(() => {
+    if (!data || !loaded.current) return;
+    const t = setTimeout(() => setSaveFail(!writeDraft(data)), 300);
+    return () => clearTimeout(t);
+  }, [data]);
+
+  if (!data) return <p style={{ padding: 40, color: C.muted }}>Loading editor…</p>;
+  const d = data;
+  const up = <K extends keyof PortfolioData>(k: K) => (v: PortfolioData[K]) => setData({ ...d, [k]: v });
+  const P = d.profile;
+  const sp = (k: keyof typeof P) => (v: string) => setData({ ...d, profile: { ...P, [k]: v } });
+  const ss = (k: string) => (v: string) => setData({ ...d, profile: { ...P, socials: { ...P.socials, [k]: v } } });
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
+  const json = () => JSON.stringify(d, null, 2);
+
+  function download() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([json()], { type: "application/json" }));
+    a.download = "portfolio-data.json"; a.click();
+  }
+  async function importFile(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; if (!f) return;
+    try { setData(mergeData(getDefault(), JSON.parse(await f.text()))); flash("Imported ✓"); } catch { flash("That file isn't valid JSON"); }
+    e.target.value = "";
+  }
+
+  const toggles: [keyof SectionToggles, string][] = [
+    ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
+    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["contact", "Contact form + résumé button"],
+  ];
+
+  return (
+    <div style={{ maxWidth: 1000, margin: "0 auto", padding: "24px 20px 80px" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 18 }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 800 }}>Portfolio editor</h1>
+          <p style={{ fontSize: 12, color: C.muted }}>
+            Autosaved as a draft in this browser {saveFail && <b style={{ color: "#f87171" }}>· ⚠ storage full — use smaller photos or image links</b>}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <a href="/" target="_blank" rel="noreferrer" style={{ ...btn("ghost"), textDecoration: "none" }}>Preview site ↗</a>
+          <button style={btn()} onClick={() => setTab("Publish")}>Publish →</button>
+        </div>
+      </header>
+
+      <nav style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 20 }}>
+        {TABS.map((t) => (
+          <button key={t} onClick={() => setTab(t)} style={{ ...btn(t === tab ? "primary" : "ghost"), borderRadius: 999 }}>{t}</button>
+        ))}
+      </nav>
+
+      <main style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: 22 }}>
+        {tab === "Profile" && (
+          <div>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Profile</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
+              <Field label="Full name"><Text v={P.fullName} set={sp("fullName")} /></Field>
+              <Field label="First name"><Text v={P.firstName} set={sp("firstName")} /></Field>
+            </div>
+            <Field label="Role line"><Text v={P.role} set={sp("role")} ph="Full-Stack Developer · Data Scientist" /></Field>
+            <Field label="Tagline" hint="One punchy sentence shown near contact."><Text v={P.tagline} set={sp("tagline")} /></Field>
+            <Field label="Short bio"><Area v={P.bio} set={sp("bio")} /></Field>
+            <Field label="Second paragraph"><Area v={P.bioSecondary} set={sp("bioSecondary")} /></Field>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
+              <Field label="Location"><Text v={P.location} set={sp("location")} /></Field>
+              <Field label="Current status"><Text v={P.status} set={sp("status")} ph="B.Tech · 3rd year" /></Field>
+              <Field label="Focus"><Text v={P.focus} set={sp("focus")} /></Field>
+              <Field label="Open to"><Text v={P.openTo} set={sp("openTo")} /></Field>
+              <Field label="Availability badge"><Text v={P.availability} set={sp("availability")} ph="Open to opportunities" /></Field>
+              <Field label="Languages"><Text v={P.languages} set={sp("languages")} /></Field>
+            </div>
+            <Field label="Interests" hint="Comma separated."><Tags v={P.interests} set={(a) => setData({ ...d, profile: { ...P, interests: a } })} /></Field>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
+              <Field label="Email"><Text v={P.email} set={sp("email")} type="email" /></Field>
+              <Field label="Phone (optional)"><Text v={P.phone} set={sp("phone")} /></Field>
+            </div>
+            <Field label="Résumé link" hint="A PDF in /public (e.g. /resume.pdf) or a Drive/Dropbox link. Empty hides the button.">
+              <Text v={P.resumeUrl ?? ""} set={(v) => setData({ ...d, profile: { ...P, resumeUrl: v || null } })} ph="/resume.pdf" />
+            </Field>
+            <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, margin: "18px 0 10px" }}>LINKS</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
+              {(["github", "linkedin", "twitter", "website", "leetcode", "kaggle", "instagram", "youtube"] as const).map((k) => (
+                <Field key={k} label={k}><Text v={P.socials[k] ?? ""} set={ss(k)} ph="https://…" /></Field>
+              ))}
+            </div>
+            <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, margin: "18px 0 10px" }}>PHOTOS</h3>
+            <Field label="Profile photo"><ImageField v={P.avatarSrc} set={(v) => setData({ ...d, profile: { ...P, avatarSrc: v } })} /></Field>
+            <Field label="Cover photo (Meta theme)"><ImageField v={P.coverSrc} set={(v) => setData({ ...d, profile: { ...P, coverSrc: v } })} /></Field>
+          </div>
+        )}
+
+        {tab === "Projects" && (
+          <ListEditor title="Projects" add="Add project" items={d.projects} onChange={up("projects")}
+            intro="Tick “Featured” to also show a project as a detailed case study."
+            blank={() => ({ id: Date.now(), title: "", description: "", tags: [], link: "", image: null, featured: false, highlights: [] })}
+            titleOf={(p) => p.title}
+            fields={[
+              { k: "title", label: "Title", half: true }, { k: "role", label: "Your role", half: true, ph: "Solo developer" },
+              { k: "description", label: "One-line summary", kind: "area" },
+              { k: "tags", label: "Tags", kind: "tags", ph: "Next.js, Supabase" },
+              { k: "year", label: "Year", half: true }, { k: "status", label: "Status", half: true, ph: "Live / In progress" },
+              { k: "demo", label: "Live demo URL", half: true }, { k: "github", label: "GitHub URL", half: true },
+              { k: "link", label: "Main link (used on cards)", ph: "https://…" },
+              { k: "highlights", label: "Highlights (one per line)", kind: "lines", ph: "Problem → approach → result" },
+              { k: "image", label: "Screenshot / cover", kind: "image" },
+              { k: "featured", label: "Featured", kind: "bool" },
+            ]} />
+        )}
+
+        {tab === "Experience" && (
+          <ListEditor title="Experience" add="Add role" items={d.experience} onChange={up("experience")}
+            blank={() => ({ role: "", org: "", dates: "", description: "", type: "", location: "", bullets: [], tech: [] })}
+            titleOf={(e) => [e.role, e.org].filter(Boolean).join(" · ")}
+            fields={[
+              { k: "role", label: "Role", half: true }, { k: "org", label: "Company / org", half: true },
+              { k: "dates", label: "Dates", half: true, ph: "Jan 2026 – Present" }, { k: "type", label: "Type", half: true, ph: "Internship / Freelance" },
+              { k: "location", label: "Location", half: true },
+              { k: "description", label: "Summary", kind: "area" },
+              { k: "bullets", label: "Achievements (one per line)", kind: "lines" },
+              { k: "tech", label: "Tech used", kind: "tags" },
+            ]} />
+        )}
+
+        {tab === "Skills" && (
+          <ListEditor title="Skill groups" add="Add group" items={d.skills} onChange={up("skills")}
+            blank={() => ({ id: `skill-${Date.now()}`, title: "", description: "", tags: [] })}
+            titleOf={(s) => s.title}
+            fields={[{ k: "title", label: "Title" }, { k: "description", label: "Description", kind: "area" }, { k: "tags", label: "Tags", kind: "tags" }]} />
+        )}
+
+        {tab === "Tech stack" && (
+          <ListEditor title="Tech stack" add="Add tool" items={d.techStack} onChange={up("techStack")}
+            intro="Level 0–100 draws a bar. Leave it empty to show a plain chip. Be honest — interviewers ask."
+            blank={(): TechItem => ({ name: "", category: "Tools" })}
+            titleOf={(t) => `${t.name}${typeof t.level === "number" ? ` — ${t.level}%` : ""}`}
+            fields={[{ k: "name", label: "Name", half: true }, { k: "category", label: "Category", half: true, ph: "Frontend" }, { k: "level", label: "Level (0–100)", kind: "num", half: true }]} />
+        )}
+
+        {tab === "Education" && (
+          <ListEditor title="Education" add="Add school" items={d.education} onChange={up("education")}
+            blank={() => ({ school: "", degree: "", dates: "" })} titleOf={(e) => e.school}
+            fields={[{ k: "school", label: "School" }, { k: "degree", label: "Degree", half: true }, { k: "dates", label: "Dates", half: true }, { k: "grade", label: "Grade / CGPA", half: true }, { k: "details", label: "Details", kind: "area" }]} />
+        )}
+
+        {tab === "Achievements" && (
+          <ListEditor title="Achievements" add="Add achievement" items={d.achievements} onChange={up("achievements")}
+            blank={() => ({ title: "" })} titleOf={(a) => a.title}
+            fields={[{ k: "title", label: "Title" }, { k: "issuer", label: "Issuer", half: true }, { k: "date", label: "Date", half: true }, { k: "description", label: "Description", kind: "area" }, { k: "link", label: "Certificate / proof URL" }]} />
+        )}
+
+        {tab === "Testimonials" && (
+          <ListEditor title="Testimonials" add="Add testimonial" items={d.testimonials} onChange={up("testimonials")}
+            intro="Only add real quotes from real people. Enable this section in the Sections tab."
+            blank={() => ({ name: "", role: "", quote: "" })} titleOf={(t) => t.name}
+            fields={[{ k: "name", label: "Name", half: true }, { k: "role", label: "Role / company", half: true }, { k: "quote", label: "Quote", kind: "area" }]} />
+        )}
+
+        {tab === "Stats" && (
+          <ListEditor title="Stats bar" add="Add stat" items={d.stats} onChange={up("stats")}
+            intro="Use real numbers only. Delete all to hide the bar."
+            blank={() => ({ value: "", label: "" })} titleOf={(s) => `${s.value} ${s.label}`}
+            fields={[{ k: "value", label: "Value", half: true, ph: "12+" }, { k: "label", label: "Label", half: true, ph: "Projects built" }]} />
+        )}
+
+        {tab === "Sections" && (
+          <div>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 14 }}>Show / hide sections</h2>
+            {toggles.map(([k, label]) => (
+              <label key={k} style={{ display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.border}`, fontSize: 14 }}>
+                <input type="checkbox" checked={d.settings.sections[k]} onChange={(e) => setData({ ...d, settings: { sections: { ...d.settings.sections, [k]: e.target.checked } } })} />
+                {label}
+              </label>
+            ))}
+          </div>
+        )}
+
+        {tab === "Publish" && (
+          <div style={{ fontSize: 14, lineHeight: 1.7 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 10 }}>Publish your changes</h2>
+            <p style={{ color: C.muted, marginBottom: 14 }}>
+              Edits above live only in <b>this browser</b>. Visitors see them after you do these 3 steps:
+            </p>
+            <ol style={{ paddingLeft: 20, marginBottom: 18 }}>
+              <li>Click <b>Download portfolio-data.json</b>.</li>
+              <li>Replace <code>public/portfolio-data.json</code> in your project with that file.</li>
+              <li>Deploy (<code>git push</code> or <code>npx vercel --prod</code>).</li>
+            </ol>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 22 }}>
+              <button style={btn()} onClick={download}>⬇ Download portfolio-data.json</button>
+              <button style={btn("ghost")} onClick={() => { navigator.clipboard.writeText(json()); flash("Copied ✓"); }}>Copy JSON</button>
+              <label style={{ ...btn("ghost"), display: "inline-block" }}>Import JSON<input type="file" accept="application/json" hidden onChange={importFile} /></label>
+            </div>
+            <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, marginBottom: 8 }}>START OVER</h3>
+            <button style={btn("danger")} onClick={async () => {
+              if (!confirm("Discard this draft and go back to the published version?")) return;
+              clearDraft(); setData(await loadPublished()); flash("Draft discarded");
+            }}>Discard draft</button>
+          </div>
+        )}
+      </main>
+
+      {msg && <div style={{ position: "fixed", bottom: 24, right: 24, background: "#22c55e", color: "#fff", padding: "10px 18px", borderRadius: 12, fontWeight: 700, fontSize: 13 }}>{msg}</div>}
+    </div>
+  );
+}

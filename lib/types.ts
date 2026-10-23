@@ -1,0 +1,139 @@
+export type CompanyId =
+  | "google"
+  | "apple"
+  | "amazon"
+  | "netflix"
+  | "meta"
+  | "classic";
+
+export type Stage = "select" | "intro" | "site";
+
+export interface Project {
+  id: number;
+  title: string;
+  description: string;
+  tags: string[];
+  link: string;
+  image?: string | null;
+  /** Show as a detailed case study in the "Case studies" section */
+  featured?: boolean;
+  role?: string;
+  year?: string;
+  status?: string;
+  github?: string;
+  demo?: string;
+  /** Bullet points: problem, approach, result, numbers */
+  highlights?: string[];
+}
+
+export interface ExperienceItem {
+  role: string;
+  org: string;
+  dates: string;
+  description: string;
+  type?: string;
+  location?: string;
+  bullets?: string[];
+  tech?: string[];
+}
+
+export interface Skill {
+  id: string;
+  title: string;
+  description: string;
+  tags: string[];
+}
+
+export interface TechItem {
+  name: string;
+  category: string;
+  /** 0–100. Leave empty to show as a plain chip instead of a bar. */
+  level?: number;
+}
+
+export interface EducationItem {
+  school: string;
+  degree: string;
+  dates: string;
+  grade?: string;
+  details?: string;
+}
+
+export interface Achievement {
+  title: string;
+  issuer?: string;
+  date?: string;
+  description?: string;
+  link?: string;
+}
+
+export interface Testimonial {
+  name: string;
+  role: string;
+  quote: string;
+}
+
+export interface Stat {
+  value: string;
+  label: string;
+}
+
+export interface Socials {
+  github: string;
+  linkedin: string;
+  twitter: string;
+  website?: string;
+  instagram?: string;
+  leetcode?: string;
+  kaggle?: string;
+  youtube?: string;
+}
+
+export interface ProfileData {
+  fullName: string;
+  firstName: string;
+  role: string;
+  tagline: string;
+  bio: string;
+  bioSecondary: string;
+  location: string;
+  status: string;
+  focus: string;
+  openTo: string;
+  availability: string;
+  languages: string;
+  interests: string[];
+  email: string;
+  phone: string;
+  resumeUrl: string | null;
+  socials: Socials;
+  avatarSrc: string | null;
+  coverSrc: string | null;
+}
+
+export interface SectionToggles {
+  stats: boolean;
+  caseStudies: boolean;
+  techStack: boolean;
+  education: boolean;
+  achievements: boolean;
+  testimonials: boolean;
+  contact: boolean;
+}
+
+export interface SiteSettings {
+  sections: SectionToggles;
+}
+
+export interface PortfolioData {
+  profile: ProfileData;
+  skills: Skill[];
+  projects: Project[];
+  experience: ExperienceItem[];
+  techStack: TechItem[];
+  education: EducationItem[];
+  achievements: Achievement[];
+  testimonials: Testimonial[];
+  stats: Stat[];
+  settings: SiteSettings;
+}

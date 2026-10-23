@@ -1,0 +1,268 @@
+"use client";
+
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { usePortfolioData } from "@/lib/PortfolioDataContext";
+import { IntroShell, useIntroAudio, useAt } from "./IntroShell";
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/* ── one clock (seconds) ─────────────────────────────────────────────────── */
+const DROP = 0.1, DROP_LEN = 0.95;
+const T = {
+  hit1: DROP + DROP_LEN * 0.5,   // main impact
+  hit2: DROP + DROP_LEN * 0.82,  // bounce
+  hit3: DROP + DROP_LEN * 0.92,  // settle
+  tape: 1.2,                     // tape starts peeling
+  flaps: 2.0,                    // flaps open
+  rise: 2.3,                     // package rises
+  delivered: 3.05,               // rise ends → ding-dong + badge
+};
+const TOTAL = 5.2;
+
+// barcode bars (deterministic)
+const BARS = Array.from({ length: 34 }, (_, i) => ({ x: i * 2.2, w: 0.8 + ((i * 7) % 5) * 0.35 }));
+
+/**
+ * A believable cardboard box: fibre grain, lit top edge, shaded sides, tape with sheen,
+ * printed smile, shipping label — dropping onto a surface with a contact shadow and a
+ * puff of dust, then opening to reveal the package.
+ */
+export function AmazonIntro({ onComplete }: { onComplete: () => void }) {
+  const { data: { profile } } = usePortfolioData();
+  const [delivered, setDelivered] = useState(false);
+
+  useIntroAudio(
+    [
+      [T.hit1, "boxThud"], [T.hit2, "click"], [T.hit3, "click"],
+      [T.tape, "tapeRip"], [T.flaps, "flaps"], [T.rise, "whoosh"], [T.delivered, "amazonDing"],
+    ],
+    TOTAL
+  );
+  useAt(T.delivered, () => setDelivered(true));
+
+  return (
+    <IntroShell bg="radial-gradient(ellipse at 50% 70%, #1b2530 0%, #0F1111 65%)" duration={TOTAL * 1000} onComplete={onComplete} fallbackName={profile.fullName}>
+      {/* surface the box sits on */}
+      <div
+        className="absolute left-0 right-0 pointer-events-none"
+        style={{ bottom: 0, height: "38%", background: "linear-gradient(180deg, transparent, rgba(255,255,255,0.035) 60%, rgba(255,255,255,0.06))" }}
+      />
+
+      {/* spill light from the open box */}
+      <motion.div
+        className="absolute pointer-events-none"
+        style={{ width: "90vmin", height: "90vmin", background: "radial-gradient(circle, rgba(255,160,40,0.42), rgba(255,153,0,0.1) 40%, transparent 65%)", willChange: "transform, opacity" }}
+        initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: [0, 1, 0.6], scale: [0.3, 1, 1.15] }}
+        transition={{ delay: 2.1, duration: 1.6, times: [0, 0.4, 1], ease: "easeOut" }}
+      />
+
+      {/* dust puff on impact (transform/opacity only) */}
+      {[-1, 1].map((dir) => (
+        <motion.span
+          key={dir}
+          className="absolute rounded-full pointer-events-none"
+          style={{ width: "9vmin", height: "4vmin", background: "radial-gradient(closest-side, rgba(255,255,255,0.28), transparent)", bottom: "calc(50% - 21vmin)", left: `calc(50% + ${dir * 20}vmin - 4.5vmin)`, willChange: "transform, opacity" }}
+          initial={{ opacity: 0, scale: 0.3, x: 0 }}
+          animate={{ opacity: [0, 0.9, 0], scale: [0.3, 1.5, 2.2], x: [0, dir * 22, dir * 44] }}
+          transition={{ delay: T.hit1, duration: 0.7, times: [0, 0.2, 1], ease: "easeOut" }}
+        />
+      ))}
+
+      {/* dropping box */}
+      <motion.div
+        className="relative"
+        style={{ width: "min(94vw, 620px)", aspectRatio: "400 / 320", willChange: "transform" }}
+        initial={{ y: "-85vh" }}
+        animate={{ y: ["-85vh", "0vh", "-7vh", "0vh", "-1.5vh", "0vh"], rotate: [0, 0, -1.5, 0, 0.6, 0] }}
+        transition={{ delay: DROP, duration: DROP_LEN, times: [0, 0.5, 0.68, 0.82, 0.92, 1], ease: ["easeIn", "easeOut", "easeIn", "easeOut", "easeIn"] }}
+      >
+        {/* contact shadow: soft wide penumbra + tight dark core */}
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 320" aria-hidden>
+          <defs>
+            <radialGradient id="amShadowWide"><stop offset="0" stopColor="#000" stopOpacity=".55" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+            <radialGradient id="amShadowCore"><stop offset="0" stopColor="#000" stopOpacity=".85" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+          </defs>
+          <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45, duration: 0.25 }}>
+            <ellipse cx="200" cy="276" rx="170" ry="22" fill="url(#amShadowWide)" />
+            <ellipse cx="200" cy="272" rx="118" ry="9" fill="url(#amShadowCore)" />
+          </motion.g>
+        </svg>
+
+        {/* back layer: dark interior + standing back flaps */}
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 320" aria-hidden>
+          <defs>
+            <linearGradient id="amInside" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#120a04" /><stop offset="1" stopColor="#3a2410" />
+            </linearGradient>
+            <linearGradient id="amBackFlapL" x1="0" x2="1">
+              <stop offset="0" stopColor="#a97b43" /><stop offset="1" stopColor="#c99a5e" />
+            </linearGradient>
+            <linearGradient id="amBackFlapR" x1="0" x2="1">
+              <stop offset="0" stopColor="#c0905a" /><stop offset="1" stopColor="#9c6f3b" />
+            </linearGradient>
+          </defs>
+          <polygon points="106,100 294,100 310,130 90,130" fill="url(#amInside)" />
+          <motion.polygon
+            points="108,100 200,100 192,52 118,56" fill="url(#amBackFlapL)" stroke="#7c5428" strokeWidth=".8"
+            style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+            initial={{ scaleY: 0.05, opacity: 0 }} animate={{ scaleY: 1, opacity: 1 }}
+            transition={{ delay: T.flaps + 0.05, duration: 0.38, ease: EASE }}
+          />
+          <motion.polygon
+            points="200,100 292,100 282,56 208,52" fill="url(#amBackFlapR)" stroke="#7c5428" strokeWidth=".8"
+            style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+            initial={{ scaleY: 0.05, opacity: 0 }} animate={{ scaleY: 1, opacity: 1 }}
+            transition={{ delay: T.flaps + 0.05, duration: 0.38, ease: EASE }}
+          />
+        </svg>
+
+        {/* the rising "package" card */}
+        <motion.div
+          className="absolute left-1/2 -translate-x-1/2 rounded-xl text-center"
+          style={{ width: "48%", padding: "3.2% 3.5%", color: "#0F1111", background: "linear-gradient(180deg,#fff,#f3f3f3)", boxShadow: "0 18px 40px -10px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.6) inset", willChange: "top" }}
+          initial={{ top: "44%", opacity: 0 }} animate={{ top: "-6%", opacity: 1 }}
+          transition={{ top: { delay: T.rise, duration: 0.75, ease: [0.34, 1.4, 0.64, 1] }, opacity: { delay: T.rise, duration: 0.01 } }}
+        >
+          <p className="font-extrabold leading-tight" style={{ fontSize: "clamp(0.8rem, 3.2vw, 1.25rem)" }}>{profile.fullName}</p>
+          <p className="text-[#565959] leading-tight mt-1" style={{ fontSize: "clamp(0.55rem, 2vw, 0.78rem)" }}>{profile.role}</p>
+          <p className="mt-1.5 tracking-widest" style={{ color: "#FFA41C", fontSize: "clamp(0.7rem, 2.6vw, 1rem)" }}>★★★★★</p>
+          <motion.span
+            className="inline-block mt-1.5 rounded-full px-2.5 py-0.5 font-bold text-white"
+            style={{ background: "#067D62", fontSize: "clamp(0.5rem, 1.9vw, 0.72rem)" }}
+            initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: T.delivered, type: "spring", stiffness: 500, damping: 18 }}
+          >
+            ✓ Delivered
+          </motion.span>
+        </motion.div>
+
+        {/* front layer */}
+        <svg className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 400 320" aria-hidden>
+          <defs>
+            {/* cardboard body: horizontal light falloff + vertical rim light */}
+            <linearGradient id="amBodyH" x1="0" x2="1">
+              <stop offset="0" stopColor="#b98a52" /><stop offset=".18" stopColor="#d2a468" />
+              <stop offset=".62" stopColor="#c99a5d" /><stop offset="1" stopColor="#a67a45" />
+            </linearGradient>
+            <linearGradient id="amBodyV" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".16" />
+              <stop offset=".12" stopColor="#fff" stopOpacity="0" />
+              <stop offset=".8" stopColor="#000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity=".3" />
+            </linearGradient>
+            <linearGradient id="amEdgeL" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".35" /><stop offset="1" stopColor="#000" stopOpacity="0" /></linearGradient>
+            <linearGradient id="amEdgeR" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".38" /></linearGradient>
+            <linearGradient id="amTopL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e2b77c" /><stop offset="1" stopColor="#d4a468" /></linearGradient>
+            <linearGradient id="amTopR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8ab6e" /><stop offset="1" stopColor="#c4955a" /></linearGradient>
+            <linearGradient id="amTape" x1="0" x2="1">
+              <stop offset="0" stopColor="#d9bf8e" /><stop offset=".35" stopColor="#f3e2ba" /><stop offset=".55" stopColor="#fff4d6" /><stop offset="1" stopColor="#d3b680" />
+            </linearGradient>
+            {/* fibrous cardboard grain */}
+            <filter id="amGrain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.85 0.09" numOctaves="3" seed="7" />
+              <feColorMatrix type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.13  0 0 0 0 0.04  0 0 0 1.1 -0.38" />
+            </filter>
+            <clipPath id="amBodyClip"><rect x="90" y="130" width="220" height="140" /></clipPath>
+          </defs>
+
+          {/* body */}
+          <g clipPath="url(#amBodyClip)">
+            <rect x="90" y="130" width="220" height="140" fill="url(#amBodyH)" />
+            <rect x="90" y="130" width="220" height="140" filter="url(#amGrain)" opacity=".55" />
+            {/* corrugation ribs */}
+            {Array.from({ length: 14 }, (_, i) => 138 + i * 10).map((y) => (
+              <line key={y} x1="90" x2="310" y1={y} y2={y} stroke="#6b4720" strokeOpacity=".07" />
+            ))}
+            <rect x="90" y="130" width="220" height="140" fill="url(#amBodyV)" />
+            <rect x="90" y="130" width="14" height="140" fill="url(#amEdgeL)" />
+            <rect x="296" y="130" width="14" height="140" fill="url(#amEdgeR)" />
+            {/* top edge catch-light + bottom crease */}
+            <line x1="90" x2="310" y1="130.8" y2="130.8" stroke="#f3d6a4" strokeOpacity=".75" strokeWidth="1.2" />
+            <line x1="90" x2="310" y1="269.5" y2="269.5" stroke="#4a2f12" strokeOpacity=".55" strokeWidth="1.5" />
+          </g>
+
+          {/* printed smile + arrow (dark ink, like real shipping cartons) */}
+          <g opacity=".82" fill="none" stroke="#1d1d1d" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M146 232 Q200 262 254 232" />
+            <path d="M243 224 L257 231 L250 245" />
+          </g>
+          <text x="200" y="222" textAnchor="middle" fontSize="15" fontWeight="800" fill="#1d1d1d" opacity=".8" style={{ fontFamily: "Arial, Helvetica, sans-serif", letterSpacing: "0.5px" }}>
+            amazon
+          </text>
+
+          {/* shipping label */}
+          <g transform="rotate(-1.2 128 200)">
+            <rect x="104" y="170" width="66" height="44" rx="1.5" fill="#fafaf7" stroke="#cfcfc6" strokeWidth=".6" />
+            <rect x="104" y="170" width="66" height="44" rx="1.5" fill="#000" opacity=".04" />
+            <rect x="108" y="174" width="30" height="3" fill="#1d1d1d" opacity=".75" />
+            <rect x="108" y="180" width="44" height="2" fill="#1d1d1d" opacity=".4" />
+            <rect x="108" y="184" width="36" height="2" fill="#1d1d1d" opacity=".4" />
+            <g transform="translate(108 191) scale(0.82 1)">
+              {BARS.map((b, i) => <rect key={i} x={b.x} y="0" width={b.w} height="16" fill="#111" />)}
+            </g>
+            <rect x="108" y="209" width="22" height="1.6" fill="#1d1d1d" opacity=".5" />
+          </g>
+
+          <text x="268" y="262" textAnchor="end" fontSize="6.5" fontWeight="700" letterSpacing="1.4" fill="#4a2f12" opacity=".6" style={{ fontFamily: "Arial, sans-serif" }}>
+            THIS SIDE UP  ↑↑
+          </text>
+
+          {/* top flaps (closed → open) */}
+          <motion.g
+            style={{ transformBox: "fill-box", transformOrigin: "7% 55%" }}
+            initial={{ rotate: 0 }} animate={{ rotate: -122 }}
+            transition={{ delay: T.flaps, duration: 0.5, ease: [0.34, 1.3, 0.64, 1] }}
+          >
+            <polygon points="106,100 200,100 200,130 90,130" fill="url(#amTopL)" stroke="#8a5f2c" strokeWidth=".7" />
+            <polygon points="106,100 200,100 200,130 90,130" filter="url(#amGrain)" opacity=".35" />
+          </motion.g>
+          <motion.g
+            style={{ transformBox: "fill-box", transformOrigin: "93% 55%" }}
+            initial={{ rotate: 0 }} animate={{ rotate: 122 }}
+            transition={{ delay: T.flaps, duration: 0.5, ease: [0.34, 1.3, 0.64, 1] }}
+          >
+            <polygon points="294,100 200,100 200,130 310,130" fill="url(#amTopR)" stroke="#8a5f2c" strokeWidth=".7" />
+            <polygon points="294,100 200,100 200,130 310,130" filter="url(#amGrain)" opacity=".35" />
+          </motion.g>
+
+          {/* tape: glossy strip over the seam, peeled from the bottom up */}
+          <motion.g
+            style={{ transformBox: "fill-box", transformOrigin: "50% 0%" }}
+            initial={{ scaleY: 1 }} animate={{ scaleY: 0 }}
+            transition={{ delay: T.tape, duration: 0.8, ease: "easeIn" }}
+          >
+            <rect x="185" y="98" width="30" height="120" fill="url(#amTape)" opacity=".94" />
+            <rect x="185" y="98" width="30" height="120" fill="none" stroke="#b89a64" strokeWidth=".6" strokeOpacity=".7" />
+            <rect x="192" y="98" width="3" height="120" fill="#fff" opacity=".35" />
+            <text x="200" y="160" textAnchor="middle" fontSize="5.5" fontWeight="700" fill="#7a5a22" opacity=".55" transform="rotate(90 200 160)" style={{ fontFamily: "Arial, sans-serif", letterSpacing: "1px" }}>
+              AMAZON.COM · AMAZON.COM
+            </text>
+          </motion.g>
+
+          {/* lifted tape end, flying off */}
+          <motion.g
+            initial={{ y: 0, x: 0, rotate: 0, opacity: 0 }}
+            animate={{ y: [0, -134, -230], x: [0, 4, 90], rotate: [0, -6, 38], opacity: [1, 1, 0] }}
+            transition={{ delay: T.tape, duration: 1.05, times: [0, 0.76, 1], ease: "easeIn" }}
+          >
+            <rect x="185" y="198" width="30" height="20" fill="url(#amTape)" stroke="#b89a64" strokeWidth=".6" />
+          </motion.g>
+        </svg>
+      </motion.div>
+
+      <div className="absolute bottom-[10%] text-center px-6">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={delivered ? "done" : "wait"}
+            className="font-display font-extrabold tracking-wide"
+            style={{ fontSize: "clamp(1.1rem, 3.8vw, 1.8rem)", color: delivered ? "#FF9900" : "#fff" }}
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}
+          >
+            {delivered ? "Delivered. Enjoy." : `Unboxing ${profile.firstName}…`}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+    </IntroShell>
+  );
+}
