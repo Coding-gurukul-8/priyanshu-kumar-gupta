@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { HELLO, NAMASTE, ScriptWord } from "@/lib/appleScripts";
+import { HELLO_PEN, NAMASTE, ScriptWord } from "@/lib/appleScripts";
 import { AppleLogo } from "@/components/shared/BrandMarks";
 import { IntroShell, useIntroAudio } from "./IntroShell";
 
@@ -11,14 +11,14 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── one clock (seconds) ──────────────────────────────────────────────────
    0.25  startup chord
-   0.60  "hello" is WRITTEN, stroke by stroke (2.6s) → holds → lifts away 3.8
-   4.20  "नमस्ते" is WRITTEN, letters first, then the top bar (2.1s) → lifts away 6.9
-   7.40  mark + name resolve, monochrome
-  10.20  hand over to the site */
-const HELLO_AT = 0.6, HELLO_LEN = 2.6, HELLO_OUT = 3.8;
-const NAMASTE_AT = 4.2, NAMASTE_LEN = 2.1, NAMASTE_OUT = 6.9;
-const NAME_AT = 7.4;
-const TOTAL = 10.2;
+   0.60  "hello" is WRITTEN as one continuous pen stroke (2.8s) → holds → lifts away 4.0
+   4.30  "नमस्ते" is WRITTEN stroke by stroke with pen lifts, then the top bar (2.4s) → lifts away 7.2
+   7.70  mark + name resolve, monochrome
+  10.50  hand over to the site */
+const HELLO_AT = 0.6, HELLO_LEN = 2.8, HELLO_OUT = 4.0;
+const NAMASTE_AT = 4.3, NAMASTE_LEN = 2.4, NAMASTE_OUT = 7.2;
+const NAME_AT = 7.7;
+const TOTAL = 10.5;
 const FADE = 0.45;
 
 /* the ink: the original Apple-style spectrum */
@@ -33,6 +33,95 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** A hand barely accelerates and decelerates — mostly steady, with soft ends. */
 const penEase = (t: number) => 0.55 * t + 0.45 * (0.5 - 0.5 * Math.cos(Math.PI * t));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+/** Shared entrance/exit for a greeting: fades in as the pen lands, lifts away at `out`. */
+function GreetingFrame({ start, out, children }: { start: number; out: number; children: React.ReactNode }) {
+  const total = out + FADE - start;
+  return (
+    <motion.div
+      className="absolute"
+      style={{ width: "min(88vw, 720px)", willChange: "transform, opacity" }}
+      initial={{ opacity: 0, y: 0, scale: 1 }}
+      animate={{ opacity: [0, 1, 1, 0], y: [0, 0, 0, -16], scale: [1, 1, 1, 1.03] }}
+      transition={{ delay: start - 0.05, duration: total + 0.05, times: [0, 0.01, (out - start) / total, 1], ease: "easeInOut" }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * "hello" — a real pen stroke. The word is ONE continuous line of uniform width (monoline
+ * cursive, like the original), so writing it is just a stroke animation: the ink grows along
+ * the path from the first touch to the last flick of the tail, with a glowing pen tip riding
+ * the exact point being drawn. The pen speeds up on the long strokes and eases into the
+ * turns of the loops. Driven by one rAF clock, written straight to the DOM.
+ */
+function PenWriter({ d, viewBox, strokeWidth, start, len, out }: {
+  d: string; viewBox: [number, number, number, number]; strokeWidth: number; start: number; len: number; out: number;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const [vx, vy, vw, vh] = viewBox;
+  const inkRef = useRef<SVGPathElement>(null);
+  const haloRef = useRef<SVGPathElement>(null);
+  const measureRef = useRef<SVGPathElement>(null);
+  const tipRef = useRef<SVGGElement>(null);
+
+  useEffect(() => {
+    const t0 = performance.now();
+    const m = measureRef.current;
+    const L = m ? m.getTotalLength() : 1;
+    let raf = 0;
+    const frame = () => {
+      const t = (performance.now() - t0) / 1000 - start;
+      const u = clamp(t / len);
+      const p = penEase(u);
+      const off = String(1 - p);
+      if (inkRef.current) inkRef.current.style.strokeDashoffset = off;
+      if (haloRef.current) haloRef.current.style.strokeDashoffset = off;
+      const g = tipRef.current;
+      if (g && m) {
+        if (u > 0 && u < 1) {
+          const pt = m.getPointAtLength(p * L);
+          g.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+          g.style.opacity = String(clamp(u / 0.03) * clamp((1 - u) / 0.04 + 0.2));
+        } else g.style.opacity = "0";
+      }
+      if (t < len + 0.1) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [start, len]);
+
+  return (
+    <GreetingFrame start={start} out={out}>
+      <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} className="w-full h-auto overflow-visible" role="img" aria-label="hello">
+        <defs>
+          <linearGradient id={`${uid}ink`} gradientUnits="userSpaceOnUse" x1={vx} y1="0" x2={vx + vw} y2="0">
+            {INK.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+          </linearGradient>
+          <radialGradient id={`${uid}tip`}>
+            <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
+            <stop offset="0.25" stopColor="#ff8aa8" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#bf5af2" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {/* invisible copy used only to measure length / locate the pen tip */}
+        <path ref={measureRef} d={d} fill="none" stroke="none" />
+        {/* soft halo (plain wide stroke — no filter) */}
+        <path ref={haloRef} d={d} fill="none" stroke={`url(#${uid}ink)`} strokeOpacity={0.1} strokeWidth={strokeWidth * 4.5}
+          strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 2" style={{ strokeDashoffset: 1 }} />
+        {/* the ink */}
+        <path ref={inkRef} d={d} fill="none" stroke={`url(#${uid}ink)`} strokeWidth={strokeWidth}
+          strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 2" style={{ strokeDashoffset: 1 }} />
+        <g ref={tipRef} style={{ opacity: 0 }}>
+          <circle r={22} fill={`url(#${uid}tip)`} />
+          <circle r={4.2} fill="#fff" />
+        </g>
+      </svg>
+    </GreetingFrame>
+  );
+}
 
 interface Seg { d: string; pts: number[]; cum: number[]; total: number; offset: number }
 
@@ -73,13 +162,18 @@ function ScriptWriter({
   useEffect(() => {
     const t0 = performance.now();
     const lettersFrac = bar ? 0.82 : 1; // letters, then (Devanagari) the top bar
+    const n = geo.segs.length;
+    // every stroke gets a time slot proportional to its length, with a short pen-lift between strokes
+    const GAP = n > 1 ? 0.05 : 0;
+    const usable = 1 - GAP * (n - 1);
+    const slots = geo.segs.map((sg, k) => {
+      const from = geo.segs.slice(0, k).reduce((a, q) => a + (q.total / geo.L) * usable + GAP, 0);
+      return { from, span: (sg.total / geo.L) * usable };
+    });
     let raf = 0;
 
-    const pointAt = (dist: number): [number, number] => {
-      const segs = geo.segs;
-      let s = segs[segs.length - 1];
-      for (const c of segs) { if (dist <= c.offset + c.total) { s = c; break; } }
-      const local = clamp(dist - s.offset, 0, s.total);
+    const pointOn = (s: Seg, dist: number): [number, number] => {
+      const local = clamp(dist, 0, s.total);
       let i = 1;
       while (i < s.cum.length - 1 && s.cum[i] < local) i++;
       const a = s.cum[i - 1], b = s.cum[i], k = b > a ? (local - a) / (b - a) : 0;
@@ -89,32 +183,32 @@ function ScriptWriter({
     const frame = () => {
       const t = (performance.now() - t0) / 1000 - start;
       const u = clamp(t / len);
-
-      // 1) letters: progress along the concatenated pen path
       const ul = clamp(u / lettersFrac);
-      const dist = penEase(ul) * geo.L;
-      geo.segs.forEach((s, i) => {
+
+      // 1) letters: one stroke at a time, each with its own gentle speed curve
+      let tip: [number, number] | null = null;
+      geo.segs.forEach((sg, i) => {
         const el = pathRefs.current[i];
         if (!el) return;
-        const p = clamp((dist - s.offset) / s.total);
+        const raw = (ul - slots[i].from) / slots[i].span;
+        const p = penEase(clamp(raw));
         el.style.strokeDashoffset = String(1 - p);
-        el.style.opacity = p > 0 ? "1" : "0";
+        el.style.opacity = raw > 0 ? "1" : "0";
+        if (raw > 0 && raw < 1) tip = pointOn(sg, p * sg.total);
       });
 
-      // 2) Devanagari top bar
-      let tip: [number, number] | null = null;
+      // 2) Devanagari top bar, pulled across last
       if (bar) {
         const ub = clamp((u - lettersFrac) / (1 - lettersFrac));
         const w = (bar.x2 - bar.x1 + 12) * easeOut(ub);
         barRef.current?.setAttribute("width", String(w));
         if (ub > 0 && ub < 1) tip = [bar.x1 - 6 + w, bar.y];
       }
-      if (!tip && u > 0 && ul < 1) tip = pointAt(dist);
 
-      // 3) pen tip
+      // 3) pen tip (hidden while the pen is lifted between strokes)
       const g = tipRef.current;
       if (g) {
-        if (tip) {
+        if (tip && u > 0) {
           g.setAttribute("transform", `translate(${tip[0]} ${tip[1]})`);
           g.style.opacity = String(clamp(u / 0.03) * clamp((1 - u) / 0.04 + 0.2));
         } else g.style.opacity = "0";
@@ -126,16 +220,8 @@ function ScriptWriter({
     return () => cancelAnimationFrame(raf);
   }, [geo, bar, start, len]);
 
-  const total = out + FADE - start;
-
   return (
-    <motion.div
-      className="absolute"
-      style={{ width: "min(88vw, 720px)", willChange: "transform, opacity" }}
-      initial={{ opacity: 0, y: 0, scale: 1 }}
-      animate={{ opacity: [0, 1, 1, 0], y: [0, 0, 0, -16], scale: [1, 1, 1, 1.03] }}
-      transition={{ delay: start - 0.05, duration: total + 0.05, times: [0, 0.01, (out - start) / total, 1], ease: "easeInOut" }}
-    >
+    <GreetingFrame start={start} out={out}>
       <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} className="w-full h-auto overflow-visible" role="img" aria-label="greeting">
         <defs>
           <linearGradient id={`${uid}ink`} gradientUnits="userSpaceOnUse" x1={vx} y1="0" x2={vx + vw} y2="0">
@@ -176,7 +262,7 @@ function ScriptWriter({
           <circle r={4.4} fill="#fff" />
         </g>
       </svg>
-    </motion.div>
+    </GreetingFrame>
   );
 }
 
@@ -212,7 +298,7 @@ export function AppleIntro({ onComplete }: { onComplete: () => void }) {
         transition={{ delay: NAMASTE_OUT - 0.2, duration: 2.4, ease: "easeOut" }}
       />
 
-      <ScriptWriter word={HELLO} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} weight={3.2} />
+      <PenWriter d={HELLO_PEN.d} viewBox={HELLO_PEN.viewBox} strokeWidth={HELLO_PEN.strokeWidth} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} />
       <ScriptWriter word={NAMASTE} start={NAMASTE_AT} len={NAMASTE_LEN} out={NAMASTE_OUT} weight={2.6} />
 
       {/* name: flat white, lightly stepped to grey — monochrome */}

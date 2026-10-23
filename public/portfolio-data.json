@@ -303,6 +303,7 @@
   ],
   "settings": {
     "sections": {
+      "experience": false,
       "stats": true,
       "caseStudies": true,
       "techStack": true,

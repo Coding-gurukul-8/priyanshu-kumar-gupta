@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { motion, AnimatePresence, animate } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { IntroShell, useIntroAudio, useAt } from "./IntroShell";
 
@@ -22,6 +22,64 @@ const TOTAL = 5.2;
 
 // barcode bars (deterministic)
 const BARS = Array.from({ length: 34 }, (_, i) => ({ x: i * 2.2, w: 0.8 + ((i * 7) % 5) * 0.35 }));
+
+/**
+ * A box flap that is actually HINGED to the carton. It rotates about the box's own top edge
+ * (the slanted edge where the lid meets the side wall), not about a floating point — so the
+ * hinge line never leaves the box. The rotation is applied as an exact affine map that keeps
+ * every point on the hinge fixed:  x' = hx + d·cosφ,  y' = y − d·sinφ  (d = distance from hinge).
+ * Past 90° the flap shows its inner face; a shade deepens as it turns away from the light.
+ * Written straight to the DOM from one animation — no filters, so it stays smooth.
+ */
+const HINGE_K = 16 / 30; // the top edge leans 16 units over 30 units of depth
+const HL = 106 + 100 * HINGE_K; // left hinge:  x = HL - K·y
+const HR = 294 - 100 * HINGE_K; // right hinge: x = HR + K·y
+function HingedFlap({ side, delay, openDeg }: { side: "L" | "R"; delay: number; openDeg: number }) {
+  const g = useRef<SVGGElement>(null);
+  const inner = useRef<SVGGElement>(null);
+  const outer = useRef<SVGGElement>(null);
+  const shade = useRef<SVGPolygonElement>(null);
+  const left = side === "L";
+  const pts = left ? "106,100 200,100 200,130 90,130" : "294,100 200,100 200,130 310,130";
+
+  useEffect(() => {
+    const apply = (deg: number) => {
+      const r = (deg * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r), k = HINGE_K;
+      const m = left
+        ? [c, -sn, -k * (1 - c), 1 - k * sn, HL * (1 - c), HL * sn]
+        : [c, sn, k * (1 - c), 1 - k * sn, HR * (1 - c), -HR * sn];
+      g.current?.setAttribute("transform", `matrix(${m.map((v) => v.toFixed(4)).join(" ")})`);
+      const back = deg > 90;
+      outer.current?.setAttribute("visibility", back ? "hidden" : "visible");
+      inner.current?.setAttribute("visibility", back ? "visible" : "hidden");
+      shade.current?.setAttribute("opacity", String(Math.min(0.34, Math.abs(sn) * 0.3)));
+    };
+    apply(0);
+    const ctl = animate(0, openDeg, { delay, duration: 0.55, ease: [0.34, 1.2, 0.64, 1], onUpdate: apply });
+    return () => ctl.stop();
+  }, [left, delay, openDeg]);
+
+  return (
+    <g ref={g}>
+      {/* outer (top) face */}
+      <g ref={outer}>
+        <polygon points={pts} fill={left ? "url(#amTopL)" : "url(#amTopR)"} stroke="#8a5f2c" strokeWidth=".7" strokeLinejoin="round" />
+        {[108, 116, 124].map((y) => (
+          <line key={y} x1={left ? 98 : 202} x2={left ? 198 : 302} y1={y} y2={y} stroke="#6b4720" strokeOpacity=".08" />
+        ))}
+        <line x1="200" x2="200" y1="100" y2="130" stroke="#f5deb0" strokeOpacity=".5" strokeWidth=".8" />
+      </g>
+      {/* inner face (seen once the flap passes vertical) */}
+      <g ref={inner} visibility="hidden">
+        <polygon points={pts} fill="url(#amFlapIn)" stroke="#6f4a20" strokeWidth=".7" strokeLinejoin="round" />
+        {[108, 116, 124].map((y) => (
+          <line key={y} x1={left ? 98 : 202} x2={left ? 198 : 302} y1={y} y2={y} stroke="#3c260c" strokeOpacity=".12" />
+        ))}
+      </g>
+      <polygon ref={shade} points={pts} fill="#2a1704" opacity="0" />
+    </g>
+  );
+}
 
 /**
  * A believable cardboard box: fibre grain, lit top edge, shaded sides, tape with sheen,
@@ -117,12 +175,16 @@ export function AmazonIntro({ onComplete }: { onComplete: () => void }) {
           />
         </svg>
 
-        {/* the rising "package" card */}
+        {/* the rising "package" card (moved with transform, not layout) */}
         <motion.div
+          className="absolute inset-0 pointer-events-none"
+          style={{ willChange: "transform, opacity" }}
+          initial={{ y: "50%", opacity: 0 }} animate={{ y: "0%", opacity: 1 }}
+          transition={{ y: { delay: T.rise, duration: 0.75, ease: [0.34, 1.4, 0.64, 1] }, opacity: { delay: T.rise, duration: 0.01 } }}
+        >
+        <div
           className="absolute left-1/2 -translate-x-1/2 rounded-xl text-center"
-          style={{ width: "48%", padding: "3.2% 3.5%", color: "#0F1111", background: "linear-gradient(180deg,#fff,#f3f3f3)", boxShadow: "0 18px 40px -10px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.6) inset", willChange: "top" }}
-          initial={{ top: "44%", opacity: 0 }} animate={{ top: "-6%", opacity: 1 }}
-          transition={{ top: { delay: T.rise, duration: 0.75, ease: [0.34, 1.4, 0.64, 1] }, opacity: { delay: T.rise, duration: 0.01 } }}
+          style={{ top: "-6%", width: "48%", padding: "3.2% 3.5%", color: "#0F1111", background: "linear-gradient(180deg,#fff,#f3f3f3)", boxShadow: "0 18px 40px -10px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.6) inset" }}
         >
           <p className="font-extrabold leading-tight" style={{ fontSize: "clamp(0.8rem, 3.2vw, 1.25rem)" }}>{profile.fullName}</p>
           <p className="text-[#565959] leading-tight mt-1" style={{ fontSize: "clamp(0.55rem, 2vw, 0.78rem)" }}>{profile.role}</p>
@@ -135,6 +197,7 @@ export function AmazonIntro({ onComplete }: { onComplete: () => void }) {
           >
             ✓ Delivered
           </motion.span>
+        </div>
         </motion.div>
 
         {/* front layer */}
@@ -153,11 +216,6 @@ export function AmazonIntro({ onComplete }: { onComplete: () => void }) {
             </linearGradient>
             <linearGradient id="amEdgeL" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".35" /><stop offset="1" stopColor="#000" stopOpacity="0" /></linearGradient>
             <linearGradient id="amEdgeR" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".38" /></linearGradient>
-            <linearGradient id="amTopL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e2b77c" /><stop offset="1" stopColor="#d4a468" /></linearGradient>
-            <linearGradient id="amTopR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8ab6e" /><stop offset="1" stopColor="#c4955a" /></linearGradient>
-            <linearGradient id="amTape" x1="0" x2="1">
-              <stop offset="0" stopColor="#d9bf8e" /><stop offset=".35" stopColor="#f3e2ba" /><stop offset=".55" stopColor="#fff4d6" /><stop offset="1" stopColor="#d3b680" />
-            </linearGradient>
             {/* fibrous cardboard grain */}
             <filter id="amGrain" x="0" y="0" width="100%" height="100%">
               <feTurbulence type="fractalNoise" baseFrequency="0.85 0.09" numOctaves="3" seed="7" />
@@ -207,24 +265,28 @@ export function AmazonIntro({ onComplete }: { onComplete: () => void }) {
           <text x="268" y="262" textAnchor="end" fontSize="6.5" fontWeight="700" letterSpacing="1.4" fill="#4a2f12" opacity=".6" style={{ fontFamily: "Arial, sans-serif" }}>
             THIS SIDE UP  ↑↑
           </text>
+        </svg>
 
-          {/* top flaps (closed → open) */}
-          <motion.g
-            style={{ transformBox: "fill-box", transformOrigin: "7% 55%" }}
-            initial={{ rotate: 0 }} animate={{ rotate: -122 }}
-            transition={{ delay: T.flaps, duration: 0.5, ease: [0.34, 1.3, 0.64, 1] }}
-          >
-            <polygon points="106,100 200,100 200,130 90,130" fill="url(#amTopL)" stroke="#8a5f2c" strokeWidth=".7" />
-            <polygon points="106,100 200,100 200,130 90,130" filter="url(#amGrain)" opacity=".35" />
-          </motion.g>
-          <motion.g
-            style={{ transformBox: "fill-box", transformOrigin: "93% 55%" }}
-            initial={{ rotate: 0 }} animate={{ rotate: 122 }}
-            transition={{ delay: T.flaps, duration: 0.5, ease: [0.34, 1.3, 0.64, 1] }}
-          >
-            <polygon points="294,100 200,100 200,130 310,130" fill="url(#amTopR)" stroke="#8a5f2c" strokeWidth=".7" />
-            <polygon points="294,100 200,100 200,130 310,130" filter="url(#amGrain)" opacity=".35" />
-          </motion.g>
+        {/* animated layer — kept separate from the static body so the heavy grain texture is never repainted */}
+        <svg className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 400 320" aria-hidden>
+          <defs>
+            <linearGradient id="amTopL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e2b77c" /><stop offset="1" stopColor="#d4a468" /></linearGradient>
+            <linearGradient id="amTopR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8ab6e" /><stop offset="1" stopColor="#c4955a" /></linearGradient>
+            <linearGradient id="amTape" x1="0" x2="1">
+              <stop offset="0" stopColor="#d9bf8e" /><stop offset=".35" stopColor="#f3e2ba" /><stop offset=".55" stopColor="#fff4d6" /><stop offset="1" stopColor="#d3b680" />
+            </linearGradient>
+            <linearGradient id="amFlapIn" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#b88d55" /><stop offset="1" stopColor="#9d7440" />
+            </linearGradient>
+          </defs>
+
+          {/* top flaps — hinged on the carton's own top edges */}
+          <HingedFlap side="L" delay={T.flaps} openDeg={114} />
+          <HingedFlap side="R" delay={T.flaps + 0.03} openDeg={108} />
+
+          {/* hinge creases: a fold line + highlight pinned to the carton edge, so the flaps read as attached */}
+          <line x1="106" y1="100" x2="90" y2="130" stroke="#5e3d15" strokeOpacity=".55" strokeWidth="1.3" strokeLinecap="round" />
+          <line x1="294" y1="100" x2="310" y2="130" stroke="#5e3d15" strokeOpacity=".55" strokeWidth="1.3" strokeLinecap="round" />
 
           {/* tape: glossy strip over the seam, peeled from the bottom up */}
           <motion.g
