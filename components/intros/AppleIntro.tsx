@@ -11,7 +11,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ── one clock (seconds) ──────────────────────────────────────────────────
    0.25  startup chord
-   0.60  "hello" is WRITTEN in Apple's own lettering as a solid tube (2.8s) → holds → lifts away 4.0
+   0.60  "hello" is WRITTEN in Apple's own lettering as a solid glass tube (2.8s) → glint → lifts away 4.0
    4.30  "नमस्ते" is WRITTEN stroke by stroke with pen lifts, then the top bar (2.4s) → lifts away 7.2
    7.70  mark + name resolve, monochrome
   10.50  hand over to the site */
@@ -28,6 +28,30 @@ const INK = [
   ["0.6", "#bf5af2"],
   ["1", "#0a84ff"],
 ] as const;
+
+/* "hello" ink — exactly Namaste's: orange → pink → purple → blue, one gradient across the whole word
+   (x fraction across the lettering, 0 = lead-in flick, 1 = exit flourish) */
+const HELLO_INK: [number, string][] = [[0, "#ff9f0a"], [0.3, "#ff375f"], [0.6, "#bf5af2"], [1, "#0a84ff"]];
+/** x-extent (viewBox units) of the pen centre-lines in HELLO_TUBE — the gradient is pinned to it. */
+const HELLO_X1 = -109, HELLO_X2 = 2395;
+
+const hexRgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const toHex = (v: number[]) => "#" + v.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
+/** Mix a colour toward `to` by `k` (0..1) — used for the deeper core shade and the light highlight. */
+const mixHex = (c: string, to: number[], k: number) => toHex(hexRgb(c).map((v, i) => v * (1 - k) + to[i] * k));
+/** The ink colour at an x position along the word (for the pen tip's local light). */
+function inkAt(x: number) {
+  const f = clamp((x - HELLO_X1) / (HELLO_X2 - HELLO_X1));
+  for (let i = 1; i < HELLO_INK.length; i++) {
+    if (f <= HELLO_INK[i][0]) {
+      const [a, ca] = HELLO_INK[i - 1], [b, cb] = HELLO_INK[i];
+      const k = (f - a) / (b - a || 1);
+      const A = hexRgb(ca), B = hexRgb(cb);
+      return toHex(A.map((v, j) => v + (B[j] - v) * k));
+    }
+  }
+  return HELLO_INK[HELLO_INK.length - 1][1];
+}
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** A hand barely accelerates and decelerates — mostly steady, with soft ends. */
@@ -51,90 +75,145 @@ function GreetingFrame({ start, out, children, width = "min(88vw, 720px)" }: { s
 }
 
 /**
- * "hello" — Apple's own lettering, written as a solid tube. The word is traced from the real
- * thing as three pen strokes (see HELLO_TUBE); each is drawn as a thick, round-capped gradient
- * stroke, so the ink is fully solid (not an outline) with only a tight, soft glow.
- * One continuous pen clock runs across the strokes — it eases in and
- * out once, never stalling between strokes — and a glowing tip rides the point being written.
- * Driven by one rAF clock, written straight to the DOM.
+ * "hello" — written as ONE continuous stroke, the same way Namaste is: the finished, fully-coloured word is
+ * only ever uncovered along the pen's own path, so you see ink exactly where the pen has been.
+ *
+ * Why this is smooth (and the old version wasn't):
+ *   • one path, one dash offset — no per-stroke slots, restarts, pen-lifts or tip jumps between pieces
+ *   • the tangent is continuous along the whole path, so the tip never kinks
+ *   • NO SVG filters in the animated layers — blurred layers were re-rasterised on every frame; the glow
+ *     is now a few plain, translucent, wider strokes (like Namaste's halo), which the GPU reveals for free
+ *   • time-based rAF clock written straight to the DOM (no React state), the pen speed is a function of
+ *     arc length (getPointAtLength), and the only easing is at the start/end of the whole word
+ *   • colours are Namaste's ink (orange → pink → purple → blue), one gradient across the whole word
  */
-function PenWriter({ strokes, viewBox, strokeWidth, start, len, out }: {
-  strokes: string[]; viewBox: [number, number, number, number]; strokeWidth: number; start: number; len: number; out: number;
+const SHEEN_AT = 0.12, SHEEN_LEN = 0.85; // fraction of len after writing ends / seconds the glint travels
+
+function PenWriter({ d, viewBox, strokeWidth, start, len, out }: {
+  d: string; viewBox: [number, number, number, number]; strokeWidth: number; start: number; len: number; out: number;
 }) {
   const uid = useId().replace(/:/g, "");
   const [vx, vy, vw, vh] = viewBox;
-  const n = strokes.length;
-  const measureRefs = useRef<(SVGPathElement | null)[]>([]);
+  const W = strokeWidth;
+  const measureRef = useRef<SVGPathElement>(null);
   const inkRefs = useRef<(SVGPathElement | null)[]>([]);
-  const glowRefs = useRef<(SVGPathElement | null)[]>([]);
-    const tipRef = useRef<SVGGElement>(null);
+  const sheenGroupRef = useRef<SVGGElement>(null);
+  const sheenGradRef = useRef<SVGLinearGradientElement>(null);
+  const tipRef = useRef<SVGGElement>(null);
+  const tipGlowRef = useRef<SVGStopElement>(null);
 
   useEffect(() => {
+    const m = measureRef.current;
+    if (!m) return;
+    const L = m.getTotalLength();
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const t0 = performance.now();
-    const lens = measureRefs.current.map((m) => (m ? m.getTotalLength() : 1));
-    const L = lens.reduce((a, v) => a + v, 0);
-    const offs = lens.map((_, k) => lens.slice(0, k).reduce((a, v) => a + v, 0));
+    const sheenSpan = HELLO_X2 - HELLO_X1;
     let raf = 0;
+    const setReveal = (f: number) => {
+      const off = String(1 - f);
+      const vis = f > 0 ? "1" : "0";
+      for (const el of inkRefs.current) if (el) { el.style.strokeDashoffset = off; el.style.opacity = vis; }
+    };
+    if (reduce) { setReveal(1); if (tipRef.current) tipRef.current.style.opacity = "0"; return; }
     const frame = () => {
       const t = (performance.now() - t0) / 1000 - start;
       const u = clamp(t / len);
-      const dist = penEase(u) * L;
-      let tip: [number, number] | null = null;
-      for (let k = 0; k < n; k++) {
-        const f = clamp((dist - offs[k]) / lens[k]);
-        const off = String(1 - f);
-        const vis = f > 0 ? "1" : "0";
-        for (const r of [inkRefs, glowRefs]) {
-          const el = r.current[k];
-          if (el) { el.style.strokeDashoffset = off; el.style.opacity = vis; }
-        }
-        const m = measureRefs.current[k];
-        if (m && f > 0 && f < 1) { const pt = m.getPointAtLength(f * lens[k]); tip = [pt.x, pt.y]; }
-      }
+      const f = penEase(u);               // fraction of the path written
+      setReveal(f);
+
+      // pen tip rides the exact end of the ink
       const g = tipRef.current;
       if (g) {
-        if (tip && u > 0 && u < 1) {
-          g.setAttribute("transform", `translate(${tip[0]} ${tip[1]})`);
+        if (u > 0 && u < 1) {
+          const pt = m.getPointAtLength(f * L);
+          g.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
           g.style.opacity = String(clamp(u / 0.03) * clamp((1 - u) / 0.04 + 0.2));
+          tipGlowRef.current?.setAttribute("stop-color", inkAt(pt.x));
         } else g.style.opacity = "0";
       }
-      if (t < len + 0.1) raf = requestAnimationFrame(frame);
+
+      // once written: one glint travels left → right across the finished word
+      const ts = (t - len * (1 + SHEEN_AT)) / SHEEN_LEN;
+      const sg = sheenGroupRef.current, sgr = sheenGradRef.current;
+      if (sg && sgr) {
+        if (ts > 0 && ts < 1) {
+          const cx = HELLO_X1 - 220 + (sheenSpan + 440) * (0.5 - 0.5 * Math.cos(Math.PI * ts));
+          sgr.setAttribute("gradientTransform", `translate(${cx - (HELLO_X1 + sheenSpan / 2)} 0)`);
+          sg.style.opacity = String(Math.sin(Math.PI * ts));
+        } else sg.style.opacity = "0";
+      }
+      if (t < len * (1 + SHEEN_AT) + SHEEN_LEN + 0.1) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [start, len, n]);
+  }, [d, start, len]);
 
   const dash = { pathLength: 1, strokeDasharray: "1 2", strokeLinecap: "round", strokeLinejoin: "round" } as const;
   const hidden = { strokeDashoffset: 1, opacity: 0 };
+  let n = 0;
+  /** one revealed layer: a plain stroke of the same path, same dash offset */
+  const layer = (stroke: string, width: number, opacity = 1, dx = 0, dy = 0) => {
+    const i = n++;
+    return (
+      <path key={i} ref={(el) => { inkRefs.current[i] = el; }} d={d} fill="none" stroke={stroke} strokeWidth={width}
+        strokeOpacity={opacity} transform={dx || dy ? `translate(${dx} ${dy})` : undefined} {...dash} style={hidden} />
+    );
+  };
+  const gradX = { gradientUnits: "userSpaceOnUse" as const, x1: HELLO_X1, y1: 0, x2: HELLO_X2, y2: 0 };
 
   return (
     <GreetingFrame start={start} out={out} width="min(90vw, 840px)">
       <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} className="w-full h-auto overflow-visible" role="img" aria-label="hello">
         <defs>
-          <linearGradient id={`${uid}ink`} gradientUnits="userSpaceOnUse" x1={vx} y1="0" x2={vx + vw} y2="0">
-            {INK.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+          <linearGradient id={`${uid}ink`} {...gradX}>
+            {HELLO_INK.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+          </linearGradient>
+          <linearGradient id={`${uid}deep`} {...gradX}>
+            {HELLO_INK.map(([o, c]) => <stop key={o} offset={o} stopColor={mixHex(c, [20, 0, 40], 0.45)} />)}
+          </linearGradient>
+          <linearGradient id={`${uid}lite`} {...gradX}>
+            {HELLO_INK.map(([o, c]) => <stop key={o} offset={o} stopColor={mixHex(c, [255, 255, 255], 0.55)} />)}
+          </linearGradient>
+          <linearGradient ref={sheenGradRef} id={`${uid}sheen`} {...gradX}>
+            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.46" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0.9" />
+            <stop offset="0.54" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </linearGradient>
           <radialGradient id={`${uid}tip`}>
             <stop offset="0" stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="0.25" stopColor="#ff8aa8" stopOpacity="0.55" />
+            <stop offset="0.25" ref={tipGlowRef} stopColor="#ff8aa8" stopOpacity="0.55" />
             <stop offset="1" stopColor="#bf5af2" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {/* invisible copies used only to measure length / locate the pen tip */}
-        {strokes.map((d, k) => <path key={`m${k}`} ref={(el) => { measureRefs.current[k] = el; }} d={d} fill="none" stroke="none" />)}
-        {/* soft glow (plain wide stroke — no filter, so it stays fluid) */}
-        {strokes.map((d, k) => (
-          <path key={`g${k}`} ref={(el) => { glowRefs.current[k] = el; }} d={d} fill="none" stroke={`url(#${uid}ink)`}
-            strokeOpacity={0.1} strokeWidth={strokeWidth * 1.55} {...dash} style={hidden} />
-        ))}
-        {/* the ink: solid gradient tube */}
-        {strokes.map((d, k) => (
-          <path key={`i${k}`} ref={(el) => { inkRefs.current[k] = el; }} d={d} fill="none" stroke={`url(#${uid}ink)`}
-            strokeWidth={strokeWidth} {...dash} style={hidden} />
-        ))}
+        {/* invisible copy used only to measure length / locate the pen tip */}
+        <path ref={measureRef} d={d} fill="none" stroke="none" />
+
+        {/* soft colour bloom: stacked translucent strokes — no filters, so it stays fluid */}
+        {layer(`url(#${uid}ink)`, W * 3.6, 0.03)}
+        {layer(`url(#${uid}ink)`, W * 3.0, 0.04)}
+        {layer(`url(#${uid}ink)`, W * 2.4, 0.05)}
+        {layer(`url(#${uid}ink)`, W * 1.9, 0.07)}
+        {layer(`url(#${uid}ink)`, W * 1.5, 0.11)}
+        {layer(`url(#${uid}ink)`, W * 1.2, 0.2)}
+        {/* the ink: solid, fully-saturated gradient across the whole thickness (same as Namaste) */}
+        {layer(`url(#${uid}ink)`, W)}
+        {/* a hint of depth: slightly deeper hue down the middle */}
+        {layer(`url(#${uid}deep)`, W * 0.55, 0.2)}
+        {/* one thin tinted highlight toward the upper-left of the tube */}
+        {layer(`url(#${uid}lite)`, W * 0.09, 0.32, -W * 0.16, -W * 0.2)}
+
+        {/* one glint across the finished word */}
+        <g ref={sheenGroupRef} style={{ opacity: 0 }}>
+          {layer(`url(#${uid}sheen)`, W * 0.2, 1, -W * 0.15, -W * 0.19)}
+        </g>
+
+        {/* glowing pen tip, riding the exact point being written */}
         <g ref={tipRef} style={{ opacity: 0 }}>
-          <circle r={strokeWidth * 0.9} fill={`url(#${uid}tip)`} />
-          <circle r={strokeWidth * 0.17} fill="#fff" />
+          <circle r={W * 0.95} fill={`url(#${uid}tip)`} />
+          <circle r={W * 0.15} fill="#fff" />
         </g>
       </svg>
     </GreetingFrame>
@@ -316,7 +395,7 @@ export function AppleIntro({ onComplete }: { onComplete: () => void }) {
         transition={{ delay: NAMASTE_OUT - 0.2, duration: 2.4, ease: "easeOut" }}
       />
 
-      <PenWriter strokes={HELLO_TUBE.strokes} viewBox={HELLO_TUBE.viewBox} strokeWidth={HELLO_TUBE.strokeWidth} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} />
+      <PenWriter d={HELLO_TUBE.d} viewBox={HELLO_TUBE.viewBox} strokeWidth={HELLO_TUBE.strokeWidth} start={HELLO_AT} len={HELLO_LEN} out={HELLO_OUT} />
       <ScriptWriter word={NAMASTE} start={NAMASTE_AT} len={NAMASTE_LEN} out={NAMASTE_OUT} weight={2.6} />
 
       {/* name: flat white, lightly stepped to grey — monochrome */}
