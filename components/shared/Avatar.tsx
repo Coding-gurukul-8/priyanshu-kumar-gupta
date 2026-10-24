@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
+import { useThemePhotos } from "@/lib/useThemePhotos";
 
 const isRemote = (u: string) => /^(https?:|data:)/.test(u);
 
@@ -26,7 +27,8 @@ export function Avatar({
   const { data: { profile } } = usePortfolioData();
   const radius =
     shape === "circle" ? "rounded-full" : shape === "rounded" ? "rounded-[var(--radius)]" : "";
-  const finalSrc = src ?? profile.avatarSrc;
+  const { main } = useThemePhotos();
+  const finalSrc = src ?? main;
 
   if (finalSrc) {
     return (

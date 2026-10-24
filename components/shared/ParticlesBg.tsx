@@ -35,7 +35,10 @@ export function ParticlesBg({
     let W = (canvas.width = canvas.offsetWidth);
     let H = (canvas.height = canvas.offsetHeight);
 
-    const particles: Particle[] = Array.from({ length: count }, () => ({
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const n = reduced ? 0 : coarse ? Math.ceil(count * 0.4) : count; // fewer dots (and far fewer line checks) on phones
+    const particles: Particle[] = Array.from({ length: n }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       vx: (Math.random() - 0.5) * speed,
@@ -47,6 +50,7 @@ export function ParticlesBg({
 
     function draw() {
       if (!ctx || !canvas) return;
+      if (document.hidden) { rafRef.current = requestAnimationFrame(draw); return; } // idle while the tab is hidden
       ctx.clearRect(0, 0, W, H);
       for (const p of particles) {
         p.x += p.vx;

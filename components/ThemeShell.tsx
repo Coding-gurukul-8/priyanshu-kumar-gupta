@@ -11,6 +11,7 @@ const themeMap: Record<CompanyId | "select", string> = {
   amazon: "amazon",
   netflix: "netflix",
   meta: "meta",
+  adobe: "adobe",
   classic: "classic",
 };
 

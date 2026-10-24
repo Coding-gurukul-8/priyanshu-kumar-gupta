@@ -10,6 +10,10 @@ import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { TextScramble } from "@/components/shared/TextScramble";
 import { SoundType } from "@/lib/useSound";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { tileKey, tileCoverStyle, useTileImages } from "@/lib/useTileImages";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 const STORY_ICONS: Record<string,string> = {
   "data-science":"📊", "ai-ml":"🤖", "full-stack":"💻",
@@ -21,10 +25,10 @@ const STORY_GRADS = [
 ];
 
 function Post({
-  title, body, tags, image, link, time, playSound,
+  title, body, tags, image, link, projectId, time, playSound,
 }: {
   title: string; body: string; tags?: string[]; image?: string | null;
-  link?: string; time: string; playSound: (t: SoundType) => void;
+  link?: string; projectId?: number; time: string; playSound: (t: SoundType) => void;
 }) {
   const [liked, setLiked] = useState(false);
   const [count, setCount] = useState(() => 12 + ((title.length * 7 + body.length) % 40));
@@ -39,7 +43,7 @@ function Post({
           <p className="text-xs" style={{ color:"var(--text-muted)" }}>{time} · 🌐</p>
         </div>
       </div>
-      <h3 className="font-bold mb-1.5">{title}</h3>
+      <h3 className="font-bold mb-1.5">{projectId !== undefined ? <DetailLink project={projectId} className="hover:underline">{title}</DetailLink> : title}</h3>
       <p className="text-sm mb-3" style={{ color:"var(--text-muted)" }}>{body}</p>
       {tags && (
         <div className="flex flex-wrap gap-1.5 mb-3">
@@ -70,6 +74,7 @@ function Post({
 }
 
 export function MetaSite() {
+  const { tileImg } = useTileImages();
   const { switchCompany, openGame, playSound, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
@@ -126,16 +131,19 @@ export function MetaSite() {
       <div className="max-w-2xl mx-auto px-6">
         {/* STORY RINGS */}
         <div id="skills" className="flex gap-4 overflow-x-auto no-scrollbar py-4 mb-2">
-          {skills.map((s,i) => (
+          {skills.map((s,i) => {
+            const pic = tileImg(tileKey.skill(s.id));
+            return (
             <a key={s.id} href="#skills" onClick={(e) => { e.preventDefault(); go("skills"); }} className="flex-none flex flex-col items-center gap-1.5 w-20 text-center">
               <span className="w-16 h-16 rounded-full p-[3px] flex" style={{ background: STORY_GRADS[i % STORY_GRADS.length] }}>
-                <span className="w-full h-full rounded-full flex items-center justify-center text-xl" style={{ background:"var(--surface)" }}>
-                  {STORY_ICONS[s.id] ?? "⚡"}
+                <span className="w-full h-full rounded-full flex items-center justify-center text-xl" style={{ background:"var(--surface)", ...(pic ? tileCoverStyle(pic) : {}) }}>
+                  {pic ? null : (STORY_ICONS[s.id] ?? "⚡")}
                 </span>
               </span>
               <span className="text-[11px] font-semibold line-clamp-2">{s.title}</span>
             </a>
-          ))}
+            );
+          })}
         </div>
 
         {/* COMPOSER — "What's on your mind?" doubles as quick navigation */}
@@ -163,7 +171,7 @@ export function MetaSite() {
         {/* PROJECT FEED POSTS */}
         <h2 id="projects" className="font-display font-bold text-lg mb-3 pt-2">Posts</h2>
         {projects.map((p,i) => (
-          <Post key={p.id} title={p.title} body={p.description} tags={p.tags} image={p.image} link={p.link} time={`${i+1}d`} playSound={playSound} />
+          <Post key={p.id} title={p.title} body={p.description} tags={p.tags} image={p.image} link={p.link} projectId={p.id} time={`${i+1}d`} playSound={playSound} />
         ))}
 
         {/* EXPERIENCE POSTS */}
@@ -183,13 +191,14 @@ export function MetaSite() {
           <h2 className="font-display font-bold text-xl mb-2">Let&apos;s connect</h2>
           <p className="text-sm mb-5" style={{ color:"var(--text-muted)" }}>Open to internships, collabs, and interesting conversations.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <motion.a href={`mailto:${profile.email}`} className="px-5 py-2.5 rounded-full font-semibold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }}>✉ Email</motion.a>
-            <motion.a href={profile.socials.github} className="px-5 py-2.5 rounded-full font-semibold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, borderColor:"var(--accent)" }}>⌥ GitHub</motion.a>
-            <motion.a href={profile.socials.linkedin} className="px-5 py-2.5 rounded-full font-semibold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, borderColor:"var(--accent)" }}>in LinkedIn</motion.a>
+            <motion.a href={`mailto:${profile.email}`} className="px-5 py-2.5 rounded-full font-semibold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }}><IconLabel text="✉ Email" /></motion.a>
+            <motion.a href={profile.socials.github} className="px-5 py-2.5 rounded-full font-semibold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, borderColor:"var(--accent)" }}><IconLabel text="⌥ GitHub" /></motion.a>
+            <motion.a href={profile.socials.linkedin} className="px-5 py-2.5 rounded-full font-semibold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, borderColor:"var(--accent)" }}><IconLabel text="in LinkedIn" /></motion.a>
           </div>
         </div>
       </div>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer className="px-6 py-6 border-t text-center text-sm" style={{ borderColor:"var(--border)", color:"var(--text-muted)" }}>

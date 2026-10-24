@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 /* ──────────────────────────────────────────────────────────────
    Apple — the real silhouette (bitten body + leaf), single flat colour.
@@ -138,5 +138,63 @@ export function NetflixN({
         <polygon points="94,150 70,150 70,98" fill="#000" opacity=".28" />
       </g>
     </svg>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Amazon-style wordmark: "priyanshu" + orange ".in". Letters rise in
+   one by one, then a glowing smile draws itself from the first letter
+   (p) to the last letter (u) and ends in an upturned dimple + arrow tip,
+   like Amazon's a→z smile. Re-draws on hover. The smile spans ONLY the
+   name, not ".in".
+   ────────────────────────────────────────────────────────────── */
+export function AmazonWordmark({ name, className = "" }: { name: string; className?: string }) {
+  const gid = useId();
+  const reduce = useReducedMotion();
+  const letters = name.toLowerCase().split("");
+  const smileDelay = 0.12 + letters.length * 0.045;
+  return (
+    <motion.span
+      className={`inline-flex items-baseline leading-none select-none cursor-pointer ${className}`}
+      initial="rest" animate="show" whileHover="hover"
+    >
+      <span className="relative inline-block pb-[9px]">
+        <span className="font-display font-extrabold text-lg sm:text-[22px] tracking-tight text-white inline-flex" style={{ textShadow: "0 0 14px rgba(255,153,0,.28)" }} aria-label={name}>
+          {letters.map((ch, k) => (
+            <motion.span
+              key={k} aria-hidden className="inline-block"
+              variants={{ rest: { opacity: reduce ? 1 : 0, y: reduce ? 0 : 7 }, show: { opacity: 1, y: 0 }, hover: { y: reduce ? 0 : [0, -3, 0] } }}
+              transition={{ duration: 0.35, delay: reduce ? 0 : k * 0.045, ease: "easeOut" }}
+            >{ch}</motion.span>
+          ))}
+        </span>
+        <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="absolute left-0 right-0 bottom-0 w-full h-[10px] overflow-visible" aria-hidden
+          style={{ filter: "drop-shadow(0 0 4px rgba(255,153,0,.65))" }}>
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FF9900" />
+              <stop offset="60%" stopColor="#FFB84D" />
+              <stop offset="100%" stopColor="#FFE0A3" />
+            </linearGradient>
+          </defs>
+          <motion.path
+            d="M1 2 Q50 17 97 2" fill="none" stroke={`url(#${gid})`} strokeWidth={3.2} strokeLinecap="round" vectorEffect="non-scaling-stroke"
+            variants={{ rest: { pathLength: reduce ? 1 : 0, opacity: reduce ? 1 : 0 }, show: { pathLength: 1, opacity: 1 }, hover: { pathLength: reduce ? 1 : [0, 1], transition: { duration: 0.65, ease: "easeOut" } } }}
+            transition={{ duration: 0.8, ease: "easeOut", delay: reduce ? 0 : smileDelay }}
+          />
+          {/* upturned dimple + arrow tip at the end of the smile (under the last letter) */}
+          <motion.path
+            d="M92.5 0.2 L98.5 1.6 L95 7" fill="none" stroke="#FFE0A3" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+            variants={{ rest: { opacity: reduce ? 1 : 0 }, show: { opacity: 1 }, hover: { opacity: [0, 1], transition: { delay: 0.5, duration: 0.2 } } }}
+            transition={{ delay: reduce ? 0 : smileDelay + 0.7, duration: 0.25 }}
+          />
+        </svg>
+      </span>
+      <motion.span
+        className="font-display font-extrabold text-lg sm:text-[22px] tracking-tight -ml-px" style={{ color: "#FF9900", textShadow: "0 0 12px rgba(255,153,0,.45)" }}
+        variants={{ rest: { opacity: reduce ? 1 : 0, x: reduce ? 0 : -4 }, show: { opacity: 1, x: 0 } }}
+        transition={{ duration: 0.3, delay: reduce ? 0 : letters.length * 0.045 + 0.05 }}
+      >.in</motion.span>
+    </motion.span>
   );
 }

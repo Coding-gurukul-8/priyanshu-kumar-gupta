@@ -2,10 +2,14 @@
 
 import { AnimatePresence } from "framer-motion";
 import { useApp } from "@/lib/AppContext";
+import dynamic from "next/dynamic";
 import { BugSquashGame } from "./BugSquashGame";
-import { DinoGame, BingeRunGame } from "./games/RunnerGames";
-import { PrimeDashGame } from "./games/PrimeDashGame";
-import { BreakoutGame } from "./games/BreakoutGame";
+
+/* Games load on first open, so they stay out of the first-load bundle (faster on phones). */
+const DinoGame = dynamic(() => import("./games/RunnerGames").then((m) => m.DinoGame));
+const BingeRunGame = dynamic(() => import("./games/RunnerGames").then((m) => m.BingeRunGame));
+const PrimeDashGame = dynamic(() => import("./games/PrimeDashGame").then((m) => m.PrimeDashGame));
+const BreakoutGame = dynamic(() => import("./games/BreakoutGame").then((m) => m.BreakoutGame));
 
 /**
  * One game per company, chosen by the active theme:

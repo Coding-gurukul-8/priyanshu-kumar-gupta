@@ -18,6 +18,10 @@ const ROAD_W = W - ROAD_X * 2;
 const LANE_W = ROAD_W / LANES;
 const VAN_Y = H - 100;
 const laneX = (l: number) => ROAD_X + LANE_W * l + LANE_W / 2;
+const START_SPEED = 150;   // px/s — gentler than before (was 220)
+const SPEED_STEP = 18;     // added every 8 parcels (was 28)
+const MAX_SPEED = 400;     // cap (was 520)
+const MIN_GAP_PX = 230;    // minimum vertical distance between spawn rows, keeps every row dodgeable
 
 type Kind = "parcel" | "prime" | "cone" | "hole";
 interface Item { lane: number; y: number; kind: Kind; }
@@ -31,7 +35,7 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, window.matchMedia?.("(pointer: coarse)").matches ? 1.5 : 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     const ctx = canvas.getContext("2d")!;
@@ -44,13 +48,13 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
 
     const S = {
       mode: "ready" as "ready" | "run" | "over",
-      lane: 1, vx: laneX(1), speed: 220, score: 0, parcels: 0, lives: 3,
+      lane: 1, vx: laneX(1), speed: START_SPEED, score: 0, parcels: 0, lives: 3,
       items: [] as Item[], pops: [] as Pop[],
-      spawn: 0, scroll: 0, hurt: 0, blink: 0,
+      spawn: 0, scroll: 0, hurt: 0, blink: 0, rows: 0,
     };
 
     const reset = () => {
-      Object.assign(S, { mode: "run", lane: 1, vx: laneX(1), speed: 220, score: 0, parcels: 0, lives: 3, items: [], pops: [], spawn: 0.4, hurt: 0 });
+      Object.assign(S, { mode: "run", lane: 1, vx: laneX(1), speed: START_SPEED, score: 0, parcels: 0, lives: 3, items: [], pops: [], spawn: 1.0, hurt: 0, rows: 0 });
     };
     const steer = (d: number) => {
       if (S.mode === "ready" || S.mode === "over") { reset(); return; }
@@ -63,26 +67,41 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
       else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (S.mode !== "run") reset(); }
     };
     let touchX: number | null = null;
+    let swiped = false;
+    let hazardRun = 0;
     const down = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * W;
       if (S.mode !== "run") { reset(); return; }
-      touchX = x;
+      touchX = e.clientX;
+      swiped = false;
       steer(x < W / 2 ? -1 : 1);
     };
+    /* dragging a finger sideways steps one lane per ~40px, so a swipe also works */
+    const move = (e: PointerEvent) => {
+      if (touchX === null || S.mode !== "run") return;
+      const dx = e.clientX - touchX;
+      if (Math.abs(dx) > 40) { steer(dx > 0 ? 1 : -1); touchX = e.clientX; swiped = true; }
+    };
+    const up = () => { touchX = null; };
     window.addEventListener("keydown", onKey);
     canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
 
+    /* One "row" per spawn. The first rows are parcels only; after that a row is
+       either parcels or at most TWO hazards, so at least one lane is always open. */
     const spawnItem = () => {
-      const r = Math.random();
-      const kind: Kind = r < 0.38 ? "parcel" : r < 0.46 ? "prime" : r < 0.75 ? "cone" : "hole";
-      S.items.push({ lane: Math.floor(Math.random() * LANES), y: -40, kind });
-      // occasionally add a second hazard so a lane is always open
-      if (kind === "cone" || kind === "hole") {
-        if (Math.random() < 0.35) {
-          const other = (S.items[S.items.length - 1].lane + 1 + Math.floor(Math.random() * 2)) % LANES;
-          S.items.push({ lane: other, y: -40, kind: Math.random() < 0.5 ? "cone" : "hole" });
-        }
+      S.rows += 1;
+      const lane = Math.floor(Math.random() * LANES);
+      if (S.rows <= 3) { S.items.push({ lane, y: -40, kind: Math.random() < 0.2 ? "prime" : "parcel" }); return; }
+      const r = hazardRun >= 2 ? 0 : Math.random();
+      if (r < 0.5) { hazardRun = 0; S.items.push({ lane, y: -40, kind: r < 0.44 ? "parcel" : "prime" }); return; }
+      hazardRun += 1;
+      S.items.push({ lane, y: -40, kind: Math.random() < 0.5 ? "cone" : "hole" });
+      if (S.rows > 8 && Math.random() < 0.25) {
+        const other = (lane + 1 + Math.floor(Math.random() * 2)) % LANES;
+        S.items.push({ lane: other, y: -40, kind: Math.random() < 0.5 ? "cone" : "hole" });
       }
     };
 
@@ -125,20 +144,21 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
       S.vx += (laneX(S.lane) - S.vx) * Math.min(1, dt * 16);
 
       if (S.mode === "run") {
+        S.speed = Math.min(MAX_SPEED, S.speed + 1.5 * dt); // slow time-based ramp on top of the parcel steps
         S.scroll = (S.scroll + S.speed * dt) % 40;
         S.spawn -= dt;
-        if (S.spawn <= 0) { spawnItem(); S.spawn = Math.max(0.35, 0.9 - S.speed / 700) + Math.random() * 0.25; }
+        if (S.spawn <= 0) { spawnItem(); S.spawn = MIN_GAP_PX / S.speed + Math.random() * 0.25; }
         S.hurt = Math.max(0, S.hurt - dt);
         for (const it of S.items) it.y += S.speed * dt;
         for (const it of S.items) {
-          if (it.y > VAN_Y - 44 && it.y < VAN_Y + 38 && Math.abs(laneX(it.lane) - S.vx) < 30) {
+          if (it.y > VAN_Y - 44 && it.y < VAN_Y + 38 && Math.abs(laneX(it.lane) - S.vx) < (it.kind === "parcel" || it.kind === "prime" ? 30 : 22)) {
             it.y = H + 99; // consume
             if (it.kind === "parcel" || it.kind === "prime") {
               const pts = it.kind === "prime" ? 5 : 1;
               S.score += pts; S.parcels += 1;
               S.pops.push({ x: laneX(it.lane), y: VAN_Y - 30, text: `+${pts}`, life: 0.7, color: "#ff9900" });
               snd("collect");
-              if (S.parcels % 8 === 0) S.speed = Math.min(520, S.speed + 28);
+              if (S.parcels % 8 === 0) S.speed = Math.min(MAX_SPEED, S.speed + SPEED_STEP);
             } else if (S.hurt <= 0) {
               S.lives -= 1; S.hurt = 1;
               S.pops.push({ x: laneX(it.lane), y: VAN_Y - 30, text: "Oops!", life: 0.8, color: "#ff5a4f" });
@@ -192,12 +212,14 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    void touchX;
+    void swiped;
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKey);
       canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
     };
   }, []);
 
@@ -208,7 +230,7 @@ export function PrimeDashGame({ onClose }: { onClose: () => void }) {
       accent="#ff9900"
       maxWidth={420}
       onClose={onClose}
-      footer={<span><b>← →</b> or tap left / right to change lane · <b>Space</b> start · <b>Esc</b> close</span>}
+      footer={<span><b>← →</b>, tap left / right, or swipe to change lane · <b>Space</b> start · <b>Esc</b> close</span>}
     >
       <canvas
         ref={canvasRef}

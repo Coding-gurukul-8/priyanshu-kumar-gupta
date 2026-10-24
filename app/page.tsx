@@ -3,6 +3,8 @@
 import { AnimatePresence } from "framer-motion";
 import { AppProvider, useApp } from "@/lib/AppContext";
 import { PortfolioDataProvider } from "@/lib/PortfolioDataContext";
+import { DetailProvider } from "@/lib/DetailContext";
+import { DetailModal } from "@/components/shared/DetailModal";
 import { ThemeShell } from "@/components/ThemeShell";
 import { Selector } from "@/components/Selector";
 import { IntroRouter } from "@/components/IntroRouter";
@@ -23,6 +25,7 @@ function Shell() {
       <IntroRouter />
       <SiteRouter />
       <GameRouter />
+      <DetailModal />
       <DraftBanner />
     </ThemeShell>
   );
@@ -32,7 +35,9 @@ export default function Home() {
   return (
     <PortfolioDataProvider>
       <AppProvider>
-        <Shell />
+        <DetailProvider>
+          <Shell />
+        </DetailProvider>
       </AppProvider>
     </PortfolioDataProvider>
   );

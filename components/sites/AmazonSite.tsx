@@ -9,6 +9,10 @@ import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
 import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { TextScramble } from "@/components/shared/TextScramble";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { AmazonWordmark } from "@/components/shared/BrandMarks";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 function Stars({ value }: { value: number }) {
   return <span className="text-[#FF9900] text-sm">{"★".repeat(value)}{"☆".repeat(5-value)}</span>;
@@ -46,9 +50,7 @@ export function AmazonSite() {
     <div className="min-h-screen" style={{ background:"var(--bg)", color:"var(--text)" }}>
       <nav className="sticky top-0 z-[100]" style={{ background:"var(--accent-3)" }}>
         <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
-          <span className="font-display font-extrabold text-lg tracking-wide text-white">
-            priyanshu<span style={{ color:"var(--accent)" }}>.</span>
-          </span>
+          <AmazonWordmark name={profile.firstName} />
           <div className="hidden md:block relative flex-1 max-w-md">
             <form className="flex items-center bg-white rounded-md overflow-hidden" onSubmit={(e) => { e.preventDefault(); if (hits[0]) { go(hits[0].page); setSearch(""); } }}>
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects, skills, experience" aria-label="Search the portfolio" className="flex-1 px-3 py-2 text-sm text-black outline-none" />
@@ -170,7 +172,7 @@ export function AmazonSite() {
               <TiltCard className="rounded-lg border overflow-hidden" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
                 <ProjectThumb title={p.title} image={p.image} className="h-40" />
                 <div className="p-4">
-                  <h3 className="font-bold text-sm mb-1">{p.title}</h3>
+                  <h3 className="font-bold text-sm mb-1"><DetailLink project={p.id} className="hover:underline">{p.title}</DetailLink></h3>
                   <Stars value={4+(p.id%2)} />
                   <p className="text-sm my-2" style={{ color:"var(--text-muted)" }}>{p.description}</p>
                   <p className="font-bold mb-3">Open Source <span className="font-normal text-xs" style={{ color:"var(--text-muted)" }}>· Case study</span></p>
@@ -228,6 +230,7 @@ export function AmazonSite() {
         </Reveal>
       </section>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer id="contact" className="border-t" style={{ borderColor:"var(--border)" }}>
@@ -239,9 +242,9 @@ export function AmazonSite() {
           <div>
             <h3 className="font-bold mb-3">Links</h3>
             <ul className="space-y-2 text-sm" style={{ color:"var(--text-muted)" }}>
-              <li><a href={`mailto:${profile.email}`} className="hover:text-[var(--accent)] transition-colors">✉ Email</a></li>
-              <li><a href={profile.socials.github} className="hover:text-[var(--accent)] transition-colors">⌥ GitHub</a></li>
-              <li><a href={profile.socials.linkedin} className="hover:text-[var(--accent)] transition-colors">in LinkedIn</a></li>
+              <li><a href={`mailto:${profile.email}`} className="hover:text-[var(--accent)] transition-colors"><IconLabel text="✉ Email" /></a></li>
+              <li><a href={profile.socials.github} className="hover:text-[var(--accent)] transition-colors"><IconLabel text="⌥ GitHub" /></a></li>
+              <li><a href={profile.socials.linkedin} className="hover:text-[var(--accent)] transition-colors"><IconLabel text="in LinkedIn" /></a></li>
             </ul>
           </div>
           <div className="flex flex-col sm:items-end justify-between gap-4">

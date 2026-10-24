@@ -6,6 +6,9 @@ import { useApp } from "@/lib/AppContext";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { SitePage } from "@/lib/types";
 import { MailForm, projectLink, stripName, useSocials, useTechGroups } from "./common";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { SocialLabel } from "@/components/shared/SocialIcon";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 /* Classic's own identity: the portfolio is a code editor.
    Each page is a file tab — README.md · skills.json · projects.ts · contact.sh */
@@ -67,7 +70,7 @@ function About() {
           <p className="text-xs mb-3" style={{ color: C.dim, ...mono }}>{"// education.log"}</p>
           {education.map((e, i) => (
             <div key={i} className="mb-3 last:mb-0 pl-3 border-l-2" style={{ borderColor: C.key }}>
-              <p className="text-sm font-semibold">{stripName(e.degree)}</p>
+              <p className="text-sm font-semibold"><DetailLink edu={i} className="hover:underline">{stripName(e.degree)}</DetailLink></p>
               <p className="text-xs" style={{ color: C.dim }}>{e.school} · {e.dates}{e.grade ? ` · ${e.grade}` : ""}</p>
             </div>
           ))}
@@ -145,6 +148,7 @@ function Projects() {
           <span key="z">{"}"}</span>,
         ]}</Lines>
         <a href={projectLink(p)} target="_blank" rel="noreferrer" className="inline-block mt-6 px-5 py-2.5 rounded font-bold" style={{ background: C.key, color: "#1b1d23" }}>$ run --open ↗</a>
+        <DetailLink project={p.id} className="inline-block mt-6 ml-3 px-5 py-2.5 rounded border font-bold" style={{ borderColor: C.line }}>$ cat details</DetailLink>
       </motion.div>
     </div>
   );
@@ -165,7 +169,7 @@ function Contact() {
           <p><span style={{ color: C.str }}>➜</span> cat email.txt</p>
           <p><a href={`mailto:${profile.email}`} style={{ color: C.fn }}>{profile.email}</a></p>
           <p><span style={{ color: C.str }}>➜</span> ls links/</p>
-          <p className="flex flex-wrap gap-x-4">{socials.map(([n, h]) => <a key={n} href={h} target="_blank" rel="noreferrer" style={{ color: C.key }}>{n.toLowerCase().replace(/[^a-z]/g, "")}</a>)}</p>
+          <p className="flex flex-wrap gap-x-4">{socials.map(([n, h]) => <a key={n} href={h} target="_blank" rel="noreferrer" style={{ color: C.key }}><SocialLabel name={n} label={n.toLowerCase().replace(/[^a-z]/g, "")} size={14} /></a>)}</p>
           <p><span style={{ color: C.str }}>➜</span> <motion.span className="inline-block w-2 h-4 align-middle" style={{ background: C.text }} animate={{ opacity: [1, 0, 1] }} transition={{ duration: 1, repeat: Infinity }} /></p>
         </div>
       </div>
@@ -199,7 +203,7 @@ export function ClassicPages() {
       </header>
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
         <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-          {page === "about" && <About />}
+          {page === "about" && <><About /><ThemeGallery place="about" /></>}
           {page === "skills" && <Skills />}
           {page === "projects" && <Projects />}
           {page === "contact" && <Contact />}

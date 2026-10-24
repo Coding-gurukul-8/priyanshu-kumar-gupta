@@ -7,6 +7,7 @@ import { GoogleIntro } from "./intros/GoogleIntro";
 import { AppleIntro } from "./intros/AppleIntro";
 import { AmazonIntro } from "./intros/AmazonIntro";
 import { MetaIntro } from "./intros/MetaIntro";
+import { AdobeIntro } from "./intros/AdobeIntro";
 import { ClassicIntro } from "./intros/ClassicIntro";
 
 export function IntroRouter() {
@@ -29,6 +30,9 @@ export function IntroRouter() {
       )}
       {active && company === "meta" && (
         <MetaIntro key="intro-meta" onComplete={finishIntro} />
+      )}
+      {active && company === "adobe" && (
+        <AdobeIntro key="intro-adobe" onComplete={finishIntro} />
       )}
       {active && company === "classic" && (
         <ClassicIntro key="intro-classic" onComplete={finishIntro} />

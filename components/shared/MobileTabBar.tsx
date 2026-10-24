@@ -10,6 +10,7 @@ const LABELS: Record<string, [string, string, string, string]> = {
   apple: ["Overview", "Specs", "Store", "Support"],
   amazon: ["About", "Specs", "Shop", "Ask"],
   meta: ["About", "Highlights", "Posts", "Message"],
+  adobe: ["About", "Tools", "Files", "Contact"],
   classic: ["README", "skills", "projects", "contact"],
 };
 const ICONS = ["ⓘ", "✦", "▦", "✉"];

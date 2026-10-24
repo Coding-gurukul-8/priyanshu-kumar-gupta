@@ -10,6 +10,12 @@ export function CursorTrail({ accent = "#FF6B5B" }: { accent?: string }) {
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
+    /* touch screens have no cursor: skip the listener and the per-frame loop entirely */
+    if (!window.matchMedia("(pointer: fine)").matches) {
+      if (dotRef.current) dotRef.current.style.display = "none";
+      if (ringRef.current) ringRef.current.style.display = "none";
+      return;
+    }
     function onMove(e: MouseEvent) {
       pos.current = { x: e.clientX, y: e.clientY };
       if (dotRef.current) {

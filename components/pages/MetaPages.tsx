@@ -8,6 +8,10 @@ import { SitePage } from "@/lib/types";
 import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
 import { CountUp } from "@/components/shared/CountUp";
 import { MailForm, ok, projectLink, stripName, useSocials, useTechGroups } from "./common";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { SocialLabel } from "@/components/shared/SocialIcon";
+import { tileKey, tileCoverStyle, useTileImages } from "@/lib/useTileImages";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 const TABS: { label: string; page: SitePage }[] = [{ label: "About", page: "about" }, { label: "Highlights", page: "skills" }, { label: "Posts", page: "projects" }, { label: "Messenger", page: "contact" }];
 const card = { background: "var(--surface)", borderColor: "var(--border)" } as const;
@@ -24,7 +28,17 @@ function About() {
       <div className="space-y-5">
         <div className="rounded-2xl border p-6" style={card}><h2 className="font-bold text-xl mb-3">About</h2>{profile.bio.split("\n").map((l, i) => <p key={i} className="mb-2 text-white/85">{l}</p>)}{profile.bioSecondary && <p className="mt-3 text-sm text-white/65">{profile.bioSecondary}</p>}</div>
         <div className="rounded-2xl border p-6" style={card}><h2 className="font-bold text-xl mb-4">Life events · Education</h2>
-          <div className="relative pl-6 border-l-2" style={{ borderColor: "var(--accent)" }}>{education.map((e, i) => <div key={i} className="mb-5 relative"><span className="absolute -left-[31px] top-1 w-3 h-3 rounded-full" style={{ background: "var(--accent)" }} /><p className="text-xs text-white/50">{e.dates}</p><p className="font-bold">{e.degree}</p><p className="text-sm text-white/65">{e.school}{e.grade ? ` · ${e.grade}` : ""}</p></div>)}</div></div>
+          <div className="relative pl-6">
+            <motion.span aria-hidden className="absolute left-0 top-1 bottom-1 w-[2px] origin-top" style={{ background: "var(--accent)" }}
+              initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.35 * Math.max(1, education.length), ease: "easeOut" }} />
+            {education.map((e, i) => (
+              <motion.div key={i} className="mb-5 relative" initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.55, delay: i * 0.22, ease: [0.22, 1, 0.36, 1] }}>
+                <motion.span className="absolute -left-[29px] top-1 w-3 h-3 rounded-full" style={{ background: "var(--accent)", boxShadow: "0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent)" }}
+                  initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 420, damping: 14, delay: i * 0.22 + 0.15 }} />
+                <p className="text-xs text-white/50">{e.dates}</p><p className="font-bold"><DetailLink edu={i} className="hover:underline">{e.degree}</DetailLink></p><p className="text-sm text-white/65">{e.school}{e.grade ? ` · ${e.grade}` : ""}</p>
+              </motion.div>
+            ))}
+          </div></div>
       </div>
     </div>
   );
@@ -32,11 +46,12 @@ function About() {
 
 function Highlights() {
   const { data: { skills } } = usePortfolioData();
+  const { tileImg } = useTileImages();
   const groups = useTechGroups();
   return (
     <div>
       <h1 className="font-bold text-2xl mb-4">Highlights</h1>
-      <div className="flex gap-4 overflow-x-auto pb-3 mb-8">{skills.map((s, i) => <div key={s.id} className="flex-none w-24 text-center"><div className="w-20 h-20 mx-auto rounded-full p-[3px] mb-2" style={{ background: "conic-gradient(#f09433,#e6683c,#dc2743,#cc2366,#bc1888,#f09433)" }}><div className="w-full h-full rounded-full grid place-items-center text-xl font-bold" style={{ background: "var(--bg)" }}>{["🧠", "🤖", "⚙️"][i % 3]}</div></div><span className="text-xs">{s.title}</span></div>)}</div>
+      <div className="flex gap-4 overflow-x-auto pb-3 mb-8">{skills.map((s, i) => { const pic = tileImg(tileKey.skill(s.id)); return <div key={s.id} className="flex-none w-24 text-center"><div className="w-20 h-20 mx-auto rounded-full p-[3px] mb-2" style={{ background: "conic-gradient(#f09433,#e6683c,#dc2743,#cc2366,#bc1888,#f09433)" }}><div className="w-full h-full rounded-full grid place-items-center text-xl font-bold" style={{ background: "var(--bg)", ...(pic ? tileCoverStyle(pic) : {}) }}>{pic ? null : ["🧠", "🤖", "⚙️"][i % 3]}</div></div><span className="text-xs">{s.title}</span></div>; })}</div>
       <div className="grid md:grid-cols-3 gap-4 mb-8">{skills.map((s) => <div key={s.id} className="rounded-2xl border p-5" style={card}><h2 className="font-bold mb-1">{s.title}</h2><p className="text-sm text-white/65 mb-3">{s.description}</p><div className="flex flex-wrap gap-1.5">{s.tags.map((t) => <span key={t} className="text-xs px-2.5 py-1 rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 25%, transparent)" }}>{t}</span>)}</div></div>)}</div>
       <h2 className="font-bold text-xl mb-3">Endorsements</h2>
       <div className="flex flex-wrap gap-3">{groups.flatMap(([, items]) => items).map((t) => <div key={t.name} className="rounded-full border px-4 py-2 text-sm flex items-center gap-2" style={card}>👍 {t.name} <b style={{ color: "var(--accent)" }}>{t.level}</b></div>)}</div>
@@ -53,13 +68,13 @@ function Feed() {
       {projects.map((p) => (
         <article key={p.id} className="rounded-2xl border overflow-hidden" style={card}>
           <div className="flex items-center gap-3 p-4"><Avatar shape="circle" className="w-10 h-10" /><div><p className="font-bold text-sm">{profile.fullName}</p><p className="text-xs text-white/50">{p.year} · {p.status} · 🌐</p></div></div>
-          <div className="px-4 pb-3"><h2 className="font-bold text-lg mb-1">{stripName(p.title)}</h2><p className="text-sm text-white/80 mb-2">{p.description}</p><p className="text-sm" style={{ color: "var(--accent)" }}>{p.tags.map((t) => `#${t.replace(/[\s.]/g, "")}`).join(" ")}</p></div>
+          <div className="px-4 pb-3"><h2 className="font-bold text-lg mb-1"><DetailLink project={p.id} className="hover:underline">{stripName(p.title)}</DetailLink></h2><p className="text-sm text-white/80 mb-2">{p.description}</p><p className="text-sm" style={{ color: "var(--accent)" }}>{p.tags.map((t) => `#${t.replace(/[\s.]/g, "")}`).join(" ")}</p></div>
           <ProjectThumb title={stripName(p.title)} image={p.image} className="h-56" />
           <details className="px-4 py-3 text-sm text-white/70 border-t" style={{ borderColor: "var(--border)" }}><summary className="cursor-pointer font-semibold">See what went into it</summary><ul className="list-disc pl-5 mt-2 space-y-1">{(p.highlights ?? []).map((h, i) => <li key={i}>{h}</li>)}</ul></details>
           <div className="grid grid-cols-3 border-t text-sm font-semibold" style={{ borderColor: "var(--border)" }}>
             <button type="button" onClick={() => setLiked((l) => l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id])} className="py-3 cursor-pointer" style={{ color: liked.includes(p.id) ? "var(--accent)" : undefined }}>👍 {liked.includes(p.id) ? "Liked" : "Like"}</button>
             <a href={projectLink(p)} target="_blank" rel="noreferrer" className="py-3 text-center">↗ {ok(p.demo) ? "Open live" : "Open repo"}</a>
-            <a href={ok(p.github) ? p.github : projectLink(p)} target="_blank" rel="noreferrer" className="py-3 text-center">⌥ Share code</a></div>
+            <a href={ok(p.github) ? p.github : projectLink(p)} target="_blank" rel="noreferrer" className="py-3 text-center"><SocialLabel name="GitHub" label="Share code" /></a></div>
         </article>))}
     </div>
   );
@@ -76,7 +91,7 @@ function Messenger() {
         <div className="p-4 border-t" style={{ borderColor: "var(--border)" }}><MailForm inputClass="w-full rounded-full px-4 py-2.5 text-sm bg-transparent border outline-none" btnClass="px-6 py-2.5 rounded-full font-bold cursor-pointer" btnStyle={{ background: "var(--accent)", color: "var(--accent-contrast)" }} label="Send ➤" /></div>
       </div>
       <div className="rounded-2xl border p-5 self-start" style={card}><h2 className="font-bold mb-3">Contact info</h2><p className="text-sm mb-1">✉ {profile.email}</p>{ok(profile.phone) && <p className="text-sm mb-1">📞 {profile.phone}</p>}<p className="text-sm mb-3">📍 {profile.location}</p>
-        <div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "var(--border)" }}>{l}</a>)}</div></div>
+        <div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "var(--border)" }}><SocialLabel name={l} size={13} /></a>)}</div></div>
     </div>
   );
 }
@@ -97,7 +112,7 @@ export function MetaPages() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto">{TABS.map((t) => <button key={t.label} type="button" onClick={() => openPage(t.page)} className="px-4 py-3 text-sm font-semibold cursor-pointer whitespace-nowrap" style={{ color: page === t.page ? "var(--accent)" : "var(--text-muted)", borderBottom: page === t.page ? "3px solid var(--accent)" : "3px solid transparent" }}>{t.label}</button>)}</div>
       </div>
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6"><motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        {page === "about" && <About />}{page === "skills" && <Highlights />}{page === "projects" && <Feed />}{page === "contact" && <Messenger />}
+        {page === "about" && <><About /><ThemeGallery place="about" /></>}{page === "skills" && <Highlights />}{page === "projects" && <Feed />}{page === "contact" && <Messenger />}
       </motion.div></main>
     </div>
   );

@@ -11,6 +11,11 @@ import { TiltCard } from "@/components/shared/TiltCard";
 import { TextScramble } from "@/components/shared/TextScramble";
 import { Project } from "@/lib/types";
 import { CountUp } from "@/components/shared/CountUp";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { tileKey, tilePictureStyle, useTileImages } from "@/lib/useTileImages";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
+import { AmbientLight, LitHeading, LitLayer } from "@/components/shared/AppleMotion";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -96,18 +101,21 @@ function ApLitAbout() {
 /* Bento grid of numbers, like a product "At a glance" page */
 function ApBento() {
   const { data: { stats, profile, settings } } = usePortfolioData();
+  const { tileImg } = useTileImages();
   if (!settings.sections.stats || stats.length === 0) return null;
   const [lead, ...rest] = stats;
   return (
     <section className="px-6 pb-24 max-w-5xl mx-auto">
-      <Reveal className="text-center mb-8"><h2 className="font-semibold text-3xl">At a glance.</h2></Reveal>
+      <Reveal className="text-center mb-8"><LitHeading as="h2" className="font-semibold text-3xl">At a glance.</LitHeading></Reveal>
       <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[150px] gap-4">
-        <TiltCard className="col-span-2 row-span-2 rounded-[28px] p-8 flex flex-col justify-end border border-white/10" style={{ background: "radial-gradient(circle at 20% 15%,#1d3a66,#0a0a0c 70%)" }}>
+        <TiltCard className="col-span-2 row-span-2 rounded-[28px] p-8 flex flex-col justify-end border border-white/10" style={{ background: "radial-gradient(circle at 20% 15%,#1d3a66,#0a0a0c 70%)", ...(tileImg(tileKey.stat(lead.label)) ? tilePictureStyle(tileImg(tileKey.stat(lead.label))!) : {}) }}>
+          <LitLayer strength={0.22} />
           <CountUp value={lead.value} className="font-semibold leading-none" style={{ fontSize: "clamp(3.5rem,9vw,6rem)" }} />
           <p className="text-white/60 mt-2">{lead.label}</p>
         </TiltCard>
         {rest.slice(0, 3).map((st, i) => (
-          <TiltCard key={i} className="rounded-[28px] p-5 flex flex-col justify-end border border-white/10 bg-[#111113]">
+          <TiltCard key={i} className="rounded-[28px] p-5 flex flex-col justify-end border border-white/10 bg-[#111113]" style={tileImg(tileKey.stat(st.label)) ? tilePictureStyle(tileImg(tileKey.stat(st.label))!) : undefined}>
+            <LitLayer />
             <CountUp value={st.value} className="font-semibold text-4xl leading-none" />
             <p className="text-white/50 text-sm mt-1">{st.label}</p>
           </TiltCard>
@@ -126,14 +134,15 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
   const y = useTransform(scrollYProgress, [0,1], [60,-60]);
   return (
     <div ref={ref} className={`grid md:grid-cols-2 gap-10 items-center py-20 ${i%2 ? "md:[&>*:first-child]:order-2" : ""}`}>
-      <motion.div style={{ y }}>
+      <motion.div style={{ y }} className="relative rounded-3xl">
         <ProjectThumb title={p.title} image={p.image} className="w-full aspect-[4/3] rounded-3xl" />
+        <LitLayer strength={0.18} />
       </motion.div>
       <Reveal>
         <p className="text-[#2997ff] text-sm font-semibold mb-2">{p.tags.join(" · ")}</p>
         <h3 className="text-white font-semibold mb-3" style={{ fontSize:"clamp(1.6rem,3vw,2.2rem)" }}>{p.title}</h3>
         <p className="text-white/60 mb-5 max-w-sm">{p.description}</p>
-        <a href={p.link} className="text-[#2997ff] font-medium">Learn more ›</a>
+        <DetailLink project={p.id} className="text-[#2997ff] font-medium">Learn more ›</DetailLink>
       </Reveal>
     </div>
   );
@@ -146,6 +155,7 @@ export function AppleSite() {
 
   return (
     <div className="min-h-screen bg-black text-white">
+      <AmbientLight />
       <ApNav />
       <ApHero />
 
@@ -155,13 +165,14 @@ export function AppleSite() {
       <section id="skills" className="px-6 pb-10">
         <Reveal className="text-center mb-6">
           <p className="text-[#2997ff] text-sm font-semibold mb-2">Skills</p>
-          <h2 className="font-semibold text-3xl">Three pillars. One engineer.</h2>
+          <LitHeading as="h2" className="font-semibold text-3xl">Three pillars. One engineer.</LitHeading>
         </Reveal>
         <div className="max-w-3xl mx-auto">
           {skills.map((s,i) => (
             <TiltCard key={s.id}
               className="sticky rounded-[28px] border border-white/10 p-10 mb-6"
               style={{ top:`${96+i*18}px`, background:"linear-gradient(135deg,var(--surface),#0c0c0e)", zIndex:i+1 }}>
+              <LitLayer strength={0.16} />
               <h3 className="font-semibold text-2xl mb-2">{s.title}</h3>
               <p className="text-white/60 mb-4 max-w-md">{s.description}</p>
               <div className="flex flex-wrap gap-2">
@@ -175,7 +186,7 @@ export function AppleSite() {
       <section id="projects" className="px-6 py-10 max-w-4xl mx-auto">
         <Reveal className="text-center mb-6">
           <p className="text-[#2997ff] text-sm font-semibold mb-2">Projects</p>
-          <h2 className="font-semibold text-3xl">Selected work</h2>
+          <LitHeading as="h2" className="font-semibold text-3xl">Selected work</LitHeading>
         </Reveal>
         {projects.map((p,i) => <ApParallaxProject key={p.id} p={p} i={i} />)}
       </section>
@@ -213,12 +224,13 @@ export function AppleSite() {
           <h2 className="font-semibold text-3xl mb-8">Let&apos;s talk.</h2>
           <div className="flex flex-wrap justify-center gap-3">
             {[{l:"✉ Email",h:`mailto:${profile.email}`},{l:"⌥ GitHub",h:profile.socials.github},{l:"in LinkedIn",h:profile.socials.linkedin}].map(({l,h}) => (
-              <motion.a key={l} href={h} className="px-5 py-3 rounded-full border border-white/15 font-medium hover:border-white/40 transition-colors" whileHover={{ y:-2 }}>{l}</motion.a>
+              <motion.a key={l} href={h} className="px-5 py-3 rounded-full border border-white/15 font-medium hover:border-white/40 transition-colors" whileHover={{ y:-2 }}><IconLabel text={l} /></motion.a>
             ))}
           </div>
         </Reveal>
       </section>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer className="px-6 py-8 border-t border-white/10 flex flex-wrap justify-between items-center gap-3 text-sm text-white/40">

@@ -51,6 +51,14 @@ export const companies: CompanyMeta[] = [
     introMs: 2000,
   },
   {
+    id: "adobe",
+    name: "Adobe",
+    tagline: "Made for creators",
+    accent: "#FA0F00",
+    eyebrow: "Creative Cloud",
+    introMs: 4600,
+  },
+  {
     id: "classic",
     name: "None of these",
     tagline: "Just show me the classic portfolio",

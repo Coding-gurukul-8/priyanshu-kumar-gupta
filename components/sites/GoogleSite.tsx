@@ -11,6 +11,9 @@ import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { SitePage } from "@/lib/types";
 import { TextScramble } from "@/components/shared/TextScramble";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
+import { DetailLink } from "@/components/shared/DetailModal";
 
 const NAME_COLORS = ["#4285F4","#EA4335","#FBBC05","#4285F4","#34A853","#EA4335","#4285F4","#EA4335","#FBBC05"];
 
@@ -114,9 +117,9 @@ export function GoogleSite() {
           {filtered.map(p => (
             <Reveal key={p.id}>
               <p className="text-sm text-[#202124]">priyanshu.dev <span className="text-[#5f6368]">› projects › {p.title.toLowerCase().replace(/\s+/g,"-")}</span></p>
-              <button type="button" onClick={() => openPage("projects")} className="text-[#1a0dab] text-xl hover:underline block mb-1 text-left cursor-pointer">{p.title.trim()}</button>
+              <DetailLink project={p.id} className="text-[#1a0dab] text-xl hover:underline block mb-1">{p.title.trim()}</DetailLink>
               <p className="text-[#4d5156] text-sm mb-2">{p.description}</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {p.tags.map(t => <span key={t} className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#f1f3f4] text-[#5f6368]">{t}</span>)}
               </div>
             </Reveal>
@@ -166,11 +169,12 @@ export function GoogleSite() {
         <p className="text-[#5f6368] mb-6 max-w-md">{profile.bioSecondary || "Open to internships, collabs, and interesting conversations."}</p>
         <div className="flex flex-wrap gap-3">
           {[{l:"✉ Email",h:`mailto:${profile.email}`},{l:"⌥ GitHub",h:profile.socials.github},{l:"in LinkedIn",h:profile.socials.linkedin},{l:"𝕏 Twitter",h:profile.socials.twitter}].map(({l,h}) => (
-            <motion.a key={l} href={h} className="px-5 py-3 rounded-full border border-[#dadce0] font-medium hover:bg-[#f1f3f4] transition-colors" whileHover={{ y:-2 }}>{l}</motion.a>
+            <motion.a key={l} href={h} className="px-5 py-3 rounded-full border border-[#dadce0] font-medium hover:bg-[#f1f3f4] transition-colors" whileHover={{ y:-2 }}><IconLabel text={l} /></motion.a>
           ))}
         </div>
       </section>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer className="border-t border-[#dadce0] px-6 py-6">

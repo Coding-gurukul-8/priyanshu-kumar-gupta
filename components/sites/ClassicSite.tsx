@@ -10,6 +10,9 @@ import { TextScramble } from "@/components/shared/TextScramble";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { ParticlesBg } from "@/components/shared/ParticlesBg";
 import { CursorTrail } from "@/components/shared/CursorTrail";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 export function ClassicSite() {
   const { switchCompany, openGame, go } = useApp();
@@ -147,7 +150,7 @@ export function ClassicSite() {
                         <span key={t} className="text-[11px] font-bold px-2 py-0.5 rounded-full border" style={{ borderColor:"var(--border)", color:"var(--text-muted)" }}>{t}</span>
                       ))}
                     </div>
-                    <a href={p.link} className="text-sm font-bold" style={{ color:"var(--accent)" }}>View project →</a>
+                    <DetailLink project={p.id} className="text-sm font-bold" style={{ color:"var(--accent)" }}>View project →</DetailLink>
                   </div>
                 </TiltCard>
               </motion.article>
@@ -209,13 +212,14 @@ export function ClassicSite() {
               { label:"𝕏 Twitter", href:profile.socials.twitter },
             ].map(l => (
               <motion.a key={l.label} href={l.href} className="px-5 py-3 rounded-[var(--radius)] border font-semibold" style={{ borderColor:"var(--border)", background:"var(--surface)" }} whileHover={{ y:-3, borderColor:"var(--accent)" }} transition={{ duration:0.2 }}>
-                {l.label}
+                <IconLabel text={l.label} />
               </motion.a>
             ))}
           </Reveal>
         </div>
       </section>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer className="px-6 py-8 border-t" style={{ borderColor:"var(--border)" }}>

@@ -4,10 +4,11 @@ export type CompanyId =
   | "amazon"
   | "netflix"
   | "meta"
+  | "adobe"
   | "classic";
 
 /** A full page inside a site. "home" is the landing page. */
-export type SitePage = "home" | "about" | "skills" | "projects" | "contact";
+export type SitePage = "home" | "about" | "skills" | "projects" | "contact" | "photos";
 
 export type Stage = "select" | "intro" | "site";
 
@@ -45,6 +46,8 @@ export interface Skill {
   title: string;
   description: string;
   tags: string[];
+  /** Optional picture used by themes that show skills as shows / cards */
+  image?: string | null;
 }
 
 export interface TechItem {
@@ -60,6 +63,12 @@ export interface EducationItem {
   dates: string;
   grade?: string;
   details?: string;
+  location?: string;
+  /** Bullet points shown in the detail view (clubs, thesis, results) */
+  highlights?: string[];
+  /** Subjects / coursework chips shown in the detail view */
+  subjects?: string[];
+  image?: string | null;
 }
 
 export interface Achievement {
@@ -79,6 +88,20 @@ export interface Testimonial {
 export interface Stat {
   value: string;
   label: string;
+}
+
+/** One extra photo of you, placed on a theme's pages. */
+export interface ThemePhoto {
+  src: string;
+  caption?: string;
+  /** Where it appears: the home page, the about page, or both (default). */
+  place?: "home" | "about" | "all";
+}
+
+/** Photos for one theme: its own portrait plus a gallery. */
+export interface ThemePhotos {
+  main?: string | null;
+  gallery?: ThemePhoto[];
 }
 
 export interface Socials {
@@ -116,6 +139,14 @@ export interface ProfileData {
   priceNote?: string;
   avatarSrc: string | null;
   coverSrc: string | null;
+  /** Different photos per theme (falls back to avatarSrc when empty). */
+  themePhotos?: Partial<Record<CompanyId, ThemePhotos>>;
+  /**
+   * Optional pictures for the coloured square tiles (skill tags, stat tiles, contact tiles).
+   * Key = `${scope}::${tileKey}`, scope is "all" (every theme) or one CompanyId.
+   * A tile without an entry simply keeps its colour.
+   */
+  tileImages?: Record<string, string>;
 }
 
 export interface SectionToggles {

@@ -17,7 +17,8 @@ import {
   readDraft,
   writeDraft,
 } from "@/lib/portfolioStore";
-import { SectionToggles, TechItem } from "@/lib/types";
+import { CompanyId, ExperienceItem, Skill, SectionToggles, Stat, TechItem, ThemePhotos } from "@/lib/types";
+import { tileKey, tileStoreKey } from "@/lib/useTileImages";
 
 /* ── styles ─────────────────────────────────────────────────────────── */
 const C = { surface: "#13131f", border: "rgba(255,255,255,0.09)", muted: "#8b8fa8", accent: "#6366f1" };
@@ -62,17 +63,17 @@ const Lines = ({ v, set, ph, rows = 4 }: { v: string[]; set: (a: string[]) => vo
 );
 
 /** Resize to ≤900px JPEG so photos stay small enough for the JSON file */
-function fileToDataUrl(file: File): Promise<string> {
+function fileToDataUrl(file: File, maxSide = 900, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      const s = Math.min(1, 900 / Math.max(img.width, img.height));
+      const s = Math.min(1, maxSide / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.82));
+      resolve(c.toDataURL("image/jpeg", quality));
     };
     img.onerror = () => reject(new Error("Could not read image"));
     img.src = url;
@@ -87,7 +88,7 @@ const dataUrlKB = (u: string) => Math.round((u.length * 3) / 4 / 1024);
  *   Link   — paste an image URL (/images/me.jpg or https://…)
  * A live preview shows what is currently used, and flags links that fail to load.
  */
-function ImageField({ v, set }: { v: string | null | undefined; set: (s: string | null) => void }) {
+function ImageField({ v, set, small = false }: { v: string | null | undefined; set: (s: string | null) => void; small?: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const isUpload = !!v && v.startsWith("data:");
   const [mode, setMode] = useState<"upload" | "link">(isUpload || !v ? "upload" : "link");
@@ -100,7 +101,7 @@ function ImageField({ v, set }: { v: string | null | undefined; set: (s: string 
     if (!f) return;
     if (!f.type.startsWith("image/")) { setErr("That file isn't an image."); return; }
     setErr(""); setBusy(true);
-    try { set(await fileToDataUrl(f)); } catch { setErr("Could not read that image."); }
+    try { set(await fileToDataUrl(f, small ? 360 : 900, small ? 0.78 : 0.82)); } catch { setErr("Could not read that image."); }
     setBusy(false);
   }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
@@ -225,7 +226,98 @@ function ListEditor<T extends object>({
 }
 
 /* ── page ───────────────────────────────────────────────────────────── */
-const TABS = ["Profile", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
+const THEME_LABELS: [CompanyId, string][] = [["netflix", "Netflix"], ["google", "Google"], ["apple", "Apple"], ["amazon", "Amazon"], ["meta", "Meta"], ["adobe", "Adobe"], ["classic", "Classic"]];
+
+/** One portrait plus a gallery of photos for every theme, each placed where that theme shows pictures. */
+function PhotosEditor({ value, onChange }: { value: Partial<Record<CompanyId, ThemePhotos>>; onChange: (v: Partial<Record<CompanyId, ThemePhotos>>) => void }) {
+  const patch = (id: CompanyId, next: ThemePhotos) => onChange({ ...value, [id]: next });
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Photos for each theme</h2>
+      <p style={{ color: C.muted, fontSize: 13, marginBottom: 16, lineHeight: 1.6 }}>
+        Each theme can have its own portrait. If you leave it empty, the main profile photo is used. Gallery photos are shown the way that site shows pictures:
+        Netflix as a “Moments” row of posters, Apple as large pictures below the page, Google as an Images grid, Amazon as a product gallery, Meta as a Photos card and Classic as polaroids.
+        “Shows on” picks the home page, the about page or both. Photos are saved inside the JSON, so keep them small.
+      </p>
+      {THEME_LABELS.map(([id, label]) => {
+        const t = value[id] ?? {};
+        const gallery = t.gallery ?? [];
+        return (
+          <div key={id} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, marginBottom: 14, background: C.surface }}>
+            <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>{label}</h3>
+            <Field label="Portrait for this theme"><ImageField v={t.main} set={(v) => patch(id, { ...t, main: v })} /></Field>
+            <span style={labelStyle}>Gallery photos</span>
+            {gallery.map((g, i) => (
+              <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12, marginBottom: 10 }}>
+                <ImageField v={g.src} set={(v) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, src: v ?? "" } : x)) })} />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 160px auto", gap: 10, marginTop: 10, alignItems: "end" }}>
+                  <Field label="Caption"><Text v={g.caption ?? ""} set={(v) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, caption: v } : x)) })} /></Field>
+                  <Field label="Shows on">
+                    <select value={g.place ?? "all"} onChange={(e) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, place: e.target.value as "home" | "about" | "all" } : x)) })} style={inputStyle}>
+                      <option value="all">Home and about</option><option value="home">Home page</option><option value="about">About page</option>
+                    </select>
+                  </Field>
+                  <button type="button" onClick={() => patch(id, { ...t, gallery: gallery.filter((_, k) => k !== i) })} style={{ ...btn("danger"), marginBottom: 14 }}>Remove</button>
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={() => patch(id, { ...t, gallery: [...gallery, { src: "", place: "all" }] })} style={btn("ghost")}>+ Add photo</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const CONTACT_TILES = ["Email", "Call", "GitHub", "LinkedIn", "Twitter / X", "Instagram", "LeetCode", "Kaggle", "YouTube", "Website"];
+
+/** Optional pictures for the coloured square tiles. Leave a tile empty and it keeps its colour. */
+function TileImagesEditor({ value, onChange, skills, stats, experience }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; skills: Skill[]; stats: Stat[]; experience: ExperienceItem[] }) {
+  const [scope, setScope] = useState<string>("all");
+  const tags = Array.from(new Set(skills.flatMap((s) => s.tags)));
+  const setTile = (key: string, v: string | null) => {
+    const k = tileStoreKey(scope, key);
+    const next = { ...value };
+    if (v) next[k] = v; else delete next[k];
+    onChange(next);
+  };
+  const row = (key: string, label: string) => (
+    <div key={`${scope}-${key}`} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12, marginBottom: 8 }}>
+      <span style={labelStyle}>{label}</span>
+      <ImageField small v={value[tileStoreKey(scope, key)] ?? null} set={(v) => setTile(key, v)} />
+    </div>
+  );
+  const group = (title: string, items: ReactNode[], empty: string) => (
+    <div style={{ marginBottom: 18 }}>
+      <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>{title}</h3>
+      {items.length ? items : <p style={{ fontSize: 12, color: C.muted }}>{empty}</p>}
+    </div>
+  );
+  const scopes: [string, string][] = [["all", "All themes"], ...THEME_LABELS];
+  const totalKB = Object.values(value).reduce((n, u) => n + (u.startsWith("data:") ? dataUrlKB(u) : 0), 0);
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Tile images (optional)</h2>
+      <p style={{ color: C.muted, fontSize: 13, marginBottom: 14, lineHeight: 1.6 }}>
+        Wherever a theme shows a coloured square (Netflix skill tiles, number tiles, Continue Watching cards and My List squares; Apple “At a glance” tiles; Meta story circles) you can put a picture on it. It is always your choice: leave a tile empty and it keeps its colour.
+        Pick <b>All themes</b> to use one picture everywhere, or a single theme to give that theme its own. A theme-specific picture wins over “All themes”. Pictures live inside the JSON, so keep them small.
+      </p>
+      <p style={{ fontSize: 12, color: totalKB > 2500 ? "#f87171" : C.muted, marginBottom: 10 }}>
+        Uploaded tile pictures are shrunk to 360px. Total so far: {totalKB} KB{totalKB > 2500 ? " — close to the browser's storage limit, use image links for some tiles." : "."}
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+        {scopes.map(([id, label]) => <button key={id} type="button" onClick={() => setScope(id)} style={{ ...btn(scope === id ? "primary" : "ghost"), borderRadius: 999 }}>{label}</button>)}
+      </div>
+      {group("Skill tiles (Categories)", tags.map((t) => row(tileKey.tag(t), t)), "Add tags in the Skills tab and they appear here.")}
+      {group("Number tiles (stats)", stats.map((x) => row(tileKey.stat(x.label), `${x.value} · ${x.label}`)), "Add stats in the Stats tab and they appear here.")}
+      {group("Skill circles (Meta stories)", skills.map((s) => row(tileKey.skill(s.id), s.title || "Untitled group")), "Add skill groups in the Skills tab.")}
+      {group("Experience cards (Netflix Continue Watching)", experience.map((e) => row(tileKey.exp(e.role, e.org), `${e.role} · ${e.org}`)), "Experience is empty, so nothing to show here yet.")}
+      {group("Contact tiles (My List)", CONTACT_TILES.map((c) => row(tileKey.contact(c), c)), "")}
+    </div>
+  );
+}
+
+const TABS = ["Profile", "Photos", "Tile images", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function EditPage() {
@@ -341,6 +433,14 @@ export default function EditPage() {
           </div>
         )}
 
+        {tab === "Photos" && (
+          <PhotosEditor value={P.themePhotos ?? {}} onChange={(v) => setData({ ...d, profile: { ...P, themePhotos: v } })} />
+        )}
+
+        {tab === "Tile images" && (
+          <TileImagesEditor value={P.tileImages ?? {}} skills={d.skills} stats={d.stats} experience={d.experience} onChange={(v) => setData({ ...d, profile: { ...P, tileImages: v } })} />
+        )}
+
         {tab === "Projects" && (
           <ListEditor title="Projects" add="Add project" items={d.projects} onChange={up("projects")}
             intro="Tick “Featured” to also show a project as a detailed case study."
@@ -385,7 +485,7 @@ export default function EditPage() {
           <ListEditor title="Skill groups" add="Add group" items={d.skills} onChange={up("skills")}
             blank={() => ({ id: `skill-${Date.now()}`, title: "", description: "", tags: [] })}
             titleOf={(s) => s.title}
-            fields={[{ k: "title", label: "Title" }, { k: "description", label: "Description", kind: "area" }, { k: "tags", label: "Tags", kind: "tags" }]} />
+            fields={[{ k: "title", label: "Title" }, { k: "description", label: "Description", kind: "area" }, { k: "tags", label: "Tags", kind: "tags" }, { k: "image", label: "Picture (Netflix shows it behind the tool tiles)", kind: "image" }]} />
         )}
 
         {tab === "Tech stack" && (
@@ -399,7 +499,7 @@ export default function EditPage() {
         {tab === "Education" && (
           <ListEditor title="Education" add="Add school" items={d.education} onChange={up("education")}
             blank={() => ({ school: "", degree: "", dates: "" })} titleOf={(e) => e.school}
-            fields={[{ k: "school", label: "School" }, { k: "degree", label: "Degree", half: true }, { k: "dates", label: "Dates", half: true }, { k: "grade", label: "Grade / CGPA", half: true }, { k: "details", label: "Details", kind: "area" }]} />
+            fields={[{ k: "school", label: "School" }, { k: "degree", label: "Degree", half: true }, { k: "dates", label: "Dates", half: true }, { k: "grade", label: "Grade / CGPA", half: true }, { k: "location", label: "Location", half: true }, { k: "details", label: "About this school", kind: "area" }, { k: "highlights", label: "Highlights (one per line)", kind: "lines", ph: "Clubs, thesis, results" }, { k: "subjects", label: "Subjects / coursework", kind: "tags" }, { k: "image", label: "Photo (optional)", kind: "image" }]} />
         )}
 
         {tab === "Achievements" && (

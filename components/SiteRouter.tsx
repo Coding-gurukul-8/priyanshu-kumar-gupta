@@ -8,6 +8,7 @@ import { AppleSite } from "./sites/AppleSite";
 import { AmazonSite } from "./sites/AmazonSite";
 import { MetaSite } from "./sites/MetaSite";
 import { MobileTabBar } from "./shared/MobileTabBar";
+import { AdobeSite } from "./sites/AdobeSite";
 import { ClassicSite } from "./sites/ClassicSite";
 import { SectionPages } from "./shared/SectionPages";
 
@@ -31,6 +32,7 @@ export function SiteRouter() {
           {page === "home" && company === "apple" && <AppleSite />}
           {page === "home" && company === "amazon" && <AmazonSite />}
           {page === "home" && company === "meta" && <MetaSite />}
+          {page === "home" && company === "adobe" && <AdobeSite />}
           {page === "home" && (company === "classic" || !company) && <ClassicSite />}
           {page === "home" && <MobileTabBar />}
         </motion.div>

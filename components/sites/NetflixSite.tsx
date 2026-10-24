@@ -1,5 +1,6 @@
 "use client";
 
+import { tileKey, tilePictureStyle, useTileImages } from "@/lib/useTileImages";
 import { motion } from "framer-motion";
 import { useApp } from "@/lib/AppContext";
 import { ExtraSections } from "@/components/shared/ExtraSections";
@@ -9,8 +10,12 @@ import { TextScramble } from "@/components/shared/TextScramble";
 import { useMyList } from "@/lib/useMyList";
 import { projectLink } from "@/components/pages/common";
 import { TiltCard } from "@/components/shared/TiltCard";
+import { IconLabel } from "@/components/shared/SocialIcon";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 export function NetflixSite() {
+  const { tileImg } = useTileImages();
   const { switchCompany, openGame, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const { ids: listIds, toggle } = useMyList();
@@ -23,8 +28,8 @@ export function NetflixSite() {
         style={{ background: "linear-gradient(to bottom,rgba(0,0,0,.85),transparent)" }}>
         <span className="font-display text-2xl tracking-wide" style={{ color:"var(--accent)" }}>PRIYANSHU</span>
         <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/80">
-          {["About","Categories","New Releases","Continue Watching","My List"].filter(l => l !== "Continue Watching" || showExperience).map(l => (
-            <a key={l} href="#" onClick={(e) => { e.preventDefault(); go(l === "About" ? "about" : l === "Categories" ? "skills" : l === "My List" ? "contact" : "projects"); }} className="hover:text-white transition-colors">{l}</a>
+          {["About","Categories","New Releases","Continue Watching","Photos","My List"].filter(l => l !== "Continue Watching" || showExperience).map(l => (
+            <a key={l} href="#" onClick={(e) => { e.preventDefault(); go(l === "About" ? "about" : l === "Categories" ? "skills" : l === "My List" ? "contact" : l === "Photos" ? "photos" : "projects"); }} className="hover:text-white transition-colors">{l}</a>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -75,7 +80,7 @@ export function NetflixSite() {
               <ProjectThumb title={p.title} image={p.image} className="h-40" />
               <div className="p-4">
                 <div className="flex items-center justify-between mb-1.5">
-                  <h3 className="font-bold text-sm">{p.title}</h3>
+                  <h3 className="font-bold text-sm"><DetailLink project={p.id} className="hover:underline">{p.title}</DetailLink></h3>
                   <span className="text-[11px] font-bold" style={{ color:"var(--accent)" }}>98% Match</span>
                 </div>
                 <p className="text-xs text-white/55 mb-2 line-clamp-2">{p.description}</p>
@@ -137,9 +142,11 @@ export function NetflixSite() {
       <section id="experience" className="px-6 sm:px-10 py-10">
         <h2 className="font-display text-2xl mb-4 tracking-wide">Continue Watching</h2>
         <div className="flex gap-4 overflow-x-auto no-scrollbar pb-4">
-          {experience.map((e,i) => (
+          {experience.map((e,i) => {
+            const pic = tileImg(tileKey.exp(e.role, e.org));
+            return (
             <TiltCard key={i} className="flex-none w-72 rounded overflow-hidden bg-[#141414] border border-white/10">
-              <div className="h-28" style={{ background:"linear-gradient(135deg,var(--accent),var(--accent-2))" }} />
+              <div className="h-28" style={{ background:"linear-gradient(135deg,var(--accent),var(--accent-2))", ...(pic ? tilePictureStyle(pic) : {}) }} />
               <div className="h-1 bg-white/15">
                 <div className="h-full" style={{ width:`${30+i*25}%`, background:"var(--accent)" }} />
               </div>
@@ -149,7 +156,8 @@ export function NetflixSite() {
                 <p className="text-xs text-white/50 line-clamp-2">{e.description}</p>
               </div>
             </TiltCard>
-          ))}
+            );
+          })}
         </div>
       </section>
       )}
@@ -159,12 +167,13 @@ export function NetflixSite() {
         <h2 className="font-display text-2xl mb-2 tracking-wide">Who&apos;s watching?</h2>
         <p className="text-white/60 mb-8">Let&apos;s talk — reach out below.</p>
         <div className="flex flex-wrap justify-center gap-4">
-          <a href={`mailto:${profile.email}`} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors">✉ Email</a>
-          <a href={profile.socials.github} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors">⌥ GitHub</a>
-          <a href={profile.socials.linkedin} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors">in LinkedIn</a>
+          <a href={`mailto:${profile.email}`} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors"><IconLabel text="✉ Email" /></a>
+          <a href={profile.socials.github} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors"><IconLabel text="⌥ GitHub" /></a>
+          <a href={profile.socials.linkedin} className="px-5 py-3 rounded border border-white/20 font-semibold hover:border-white/50 transition-colors"><IconLabel text="in LinkedIn" /></a>
         </div>
       </section>
 
+      <ThemeGallery place="home" />
       <ExtraSections />
 
       <footer className="px-6 sm:px-10 py-8 border-t border-white/10 flex flex-wrap justify-between items-center gap-3 text-sm text-white/50">

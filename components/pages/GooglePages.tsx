@@ -7,7 +7,10 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { SitePage } from "@/lib/types";
 import { Avatar } from "@/components/shared/Avatar";
 import { CountUp } from "@/components/shared/CountUp";
-import { MailForm, ok, projectLink, stripName, useSocials, useTechGroups } from "./common";
+import { MailForm, ok, stripName, useSocials, useTechGroups } from "./common";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { SocialLabel } from "@/components/shared/SocialIcon";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 const B = "#4285F4", R = "#EA4335", Y = "#FBBC05", G = "#34A853";
 const TABS: { label: string; page: SitePage; icon: string }[] = [
@@ -41,7 +44,7 @@ function About() {
         {education.length > 0 && <><h2 className="text-xl font-medium mt-8 mb-3">Education</h2>
           {education.map((e, i) => (
             <div key={i} className="mb-5"><p className="text-xs text-[#202124]" style={F}>{e.school} <span className="text-[#5f6368]">› {e.dates}</span></p>
-              <p className="text-xl" style={{ color: "#1a0dab" }}>{e.degree}</p>
+              <p className="text-xl"><DetailLink edu={i} className="hover:underline" style={{ color: "#1a0dab" }}>{e.degree}</DetailLink></p>
               <p className="text-sm text-[#4d5156] line-clamp-2 whitespace-pre-line">{e.grade ? `Result: ${e.grade}. ` : ""}{e.details}</p></div>
           ))}</>}
       </div>
@@ -53,7 +56,7 @@ function About() {
           <p className="text-sm text-[#5f6368] mb-4">{profile.role}</p>
           <dl className="text-sm space-y-2 mb-4">{[["Education", education[0]?.school], ["Status", profile.status], ["Location", profile.location], ["Email", profile.email]].map(([k, v]) => v && <div key={k}><dt className="inline font-bold">{k}: </dt><dd className="inline text-[#4d5156]">{v}</dd></div>)}</dl>
           {settings.sections.stats && <div className="grid grid-cols-2 gap-2 mb-4">{stats.map((s, i) => <div key={i} className="rounded-lg bg-[#f1f3f4] p-3 text-center"><p className="text-xl font-bold" style={{ color: [B, R, Y, G][i % 4] }}><CountUp value={s.value} /></p><p className="text-[10px] uppercase text-[#5f6368] font-bold">{s.label}</p></div>)}</div>}
-          <div className="flex flex-wrap gap-2 mb-3">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border border-[#dadce0] hover:bg-[#f1f3f4]">{l}</a>)}</div>
+          <div className="flex flex-wrap gap-2 mb-3">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border border-[#dadce0] hover:bg-[#f1f3f4]"><SocialLabel name={l} size={13} /></a>)}</div>
           <button type="button" onClick={() => openPage("contact")} className="w-full py-2.5 rounded-full text-white font-medium cursor-pointer" style={{ background: "#1a73e8" }}>Get in touch</button>
         </div>
       </aside>
@@ -96,7 +99,7 @@ function Projects() {
       {res.map((p) => (
         <article key={p.id} className="mb-9">
           <p className="text-sm text-[#202124]" style={F}>{p.status} <span className="text-[#5f6368]">› {p.year} › {stripName(p.title).split("—")[0].trim().toLowerCase().replace(/\s+/g, "-")}</span></p>
-          <a href={projectLink(p)} target="_blank" rel="noreferrer" className="text-[22px] hover:underline block" style={{ color: "#1a0dab" }}>{stripName(p.title)}</a>
+          <DetailLink project={p.id} className="text-[22px] hover:underline block" style={{ color: "#1a0dab" }}>{stripName(p.title)}</DetailLink>
           <p className="text-sm text-[#4d5156] mb-2">{p.description}</p>
           <ul className="text-sm text-[#4d5156] space-y-1 mb-3 pl-4 border-l-2 border-[#dfe1e5]">{(p.highlights ?? []).slice(0, 4).map((h, i) => <li key={i}>{h.split(":")[0]}</li>)}</ul>
           <div className="flex flex-wrap gap-1.5 mb-2">{p.tags.map((t) => <button key={t} type="button" onClick={() => setQ(t)} className="text-xs px-2.5 py-1 rounded-full bg-[#f1f3f4] text-[#5f6368] cursor-pointer">{t}</button>)}</div>
@@ -121,7 +124,7 @@ function Contact() {
       <div className="space-y-4">
         <div className="rounded-xl border border-[#dfe1e5] p-5"><Avatar shape="circle" className="w-20 h-20 mb-3" /><h2 className="font-medium text-lg">{profile.fullName}</h2><p className="text-sm text-[#5f6368] mb-3">{profile.availability}</p>
           {ok(profile.phone) && <a href={`tel:${profile.phone}`} className="block text-sm hover:underline mb-1" style={{ color: "#1a0dab" }}>📞 {profile.phone}</a>}<p className="text-sm">📍 {profile.location}</p></div>
-        <div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full border border-[#dadce0] text-sm hover:bg-[#f1f3f4]">{l} ↗</a>)}</div>
+        <div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="px-4 py-2 rounded-full border border-[#dadce0] text-sm hover:bg-[#f1f3f4]"><SocialLabel name={l} /> ↗</a>)}</div>
       </div>
     </div>
   );
@@ -145,7 +148,7 @@ export function GooglePages() {
         </nav>
       </header>
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:pl-[130px]"><motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-        {page === "about" && <About />}{page === "skills" && <Skills />}{page === "projects" && <Projects />}{page === "contact" && <Contact />}
+        {page === "about" && <><About /><ThemeGallery place="about" /></>}{page === "skills" && <Skills />}{page === "projects" && <Projects />}{page === "contact" && <Contact />}
       </motion.div></main>
     </div>
   );

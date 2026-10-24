@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { ExperienceItem } from "@/lib/types";
 import { ProjectThumb } from "./Avatar";
+import { DetailLink } from "./DetailModal";
+import { SocialLabel } from "./SocialIcon";
 import { Reveal, RevealStagger, staggerItem } from "./Reveal";
 import { CountUp } from "./CountUp";
 
@@ -114,7 +116,7 @@ function ContactBlock() {
         <div className="flex flex-wrap gap-2">
           {links.map((x) => (
             <a key={x.l} href={x.h} target="_blank" rel="noreferrer" className="text-xs font-bold px-3 py-2 rounded-full border hover:border-[var(--accent)] transition-colors" style={border}>
-              {x.l} ↗
+              <SocialLabel name={x.l} size={14} /> ↗
             </a>
           ))}
         </div>
@@ -173,7 +175,7 @@ export function ExtraSections() {
                   <p className="text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--accent)" }}>
                     {[p.role, p.year, p.status].filter(Boolean).join(" · ")}
                   </p>
-                  <h3 className="font-display font-bold text-2xl mb-2">{p.title}</h3>
+                  <h3 className="font-display font-bold text-2xl mb-2"><DetailLink project={p.id} className="hover:underline">{p.title}</DetailLink></h3>
                   <p className="text-sm mb-3" style={muted}>{p.description}</p>
                   {(p.highlights ?? []).filter(Boolean).length > 0 && (
                     <ul className="list-disc pl-5 space-y-1 text-sm mb-4" style={muted}>
@@ -183,7 +185,7 @@ export function ExtraSections() {
                   <div className="flex flex-wrap gap-1.5 mb-4">{(p.tags ?? []).map((t) => <Chip key={t}>{t}</Chip>)}</div>
                   <div className="flex flex-wrap gap-4 text-sm font-bold" style={{ color: "var(--accent)" }}>
                     {ok(p.demo) && <a href={p.demo} target="_blank" rel="noreferrer">Live demo ↗</a>}
-                    {ok(p.github) && <a href={p.github} target="_blank" rel="noreferrer">Source ↗</a>}
+                    {ok(p.github) && <a href={p.github} target="_blank" rel="noreferrer"><SocialLabel name="GitHub" label="Source" size={14} /> ↗</a>}
                     {ok(p.link) && <a href={p.link} target="_blank" rel="noreferrer">Details ↗</a>}
                   </div>
                 </div>
@@ -231,7 +233,7 @@ export function ExtraSections() {
             {education.map((e, i) => (
               <Reveal key={i} delay={i * 0.06} className="rounded-[var(--radius)] border p-6" style={{ ...card, background: "var(--bg)" }}>
                 <p className="text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--accent)" }}>{e.dates}</p>
-                <h3 className="font-display font-bold text-lg">{e.school}</h3>
+                <h3 className="font-display font-bold text-lg"><DetailLink edu={i} className="hover:underline">{e.school}</DetailLink></h3>
                 <p className="text-sm font-semibold mb-1">{e.degree}{e.grade ? ` · ${e.grade}` : ""}</p>
                 {e.details && <p className="text-sm" style={muted}>{e.details}</p>}
               </Reveal>

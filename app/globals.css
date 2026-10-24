@@ -120,6 +120,24 @@
   --font-body: 'Inter', sans-serif;
 }
 
+[data-theme="adobe"] {
+  --bg: #1a1a1a;
+  --surface: #232323;
+  --surface-2: #2c2c2c;
+  --text: #f4f4f4;
+  --text-muted: #a8a8a8;
+  --accent: #fa0f00;
+  --accent-2: #31a8ff;
+  --accent-3: #ff9a00;
+  --accent-4: #d291ff;
+  --accent-contrast: #ffffff;
+  --radius: 10px;
+  --border: rgba(255, 255, 255, 0.12);
+  --shadow: 0 20px 60px -20px rgba(250, 15, 0, 0.3);
+  --font-display: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
 [data-theme="classic"] {
   --bg: #121018;
   --surface: #1c1926;

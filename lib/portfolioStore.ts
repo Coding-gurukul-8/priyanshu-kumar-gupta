@@ -45,6 +45,8 @@ export function mergeData(
       ...base.profile,
       ...(partial.profile ?? {}),
       socials: { ...base.profile.socials, ...(partial.profile?.socials ?? {}) },
+      themePhotos: { ...(base.profile.themePhotos ?? {}), ...(partial.profile?.themePhotos ?? {}) },
+      tileImages: { ...(base.profile.tileImages ?? {}), ...(partial.profile?.tileImages ?? {}) },
     },
     skills: partial.skills ?? base.skills,
     projects: partial.projects ?? base.projects,

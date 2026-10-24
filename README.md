@@ -66,3 +66,45 @@ Sounds live in `lib/soundEngine.ts` (tweak notes/levels there); intro visuals ar
 - They are now genuinely *written*: the real letter outlines are uncovered only along the pen's own centreline (`pen` in `lib/appleScripts.ts`), in natural writing order. Up the h ascender, round the loops, along the baseline, off the exit stroke. For Devanagari the letters are written first and the top bar is drawn across last.
 - Everything runs on one rAF clock written straight to the DOM; no filters, no re-renders.
 - Timeline: hello 0.6s (2.6s) -> namaste 4.2s (2.1s) -> monochrome name 7.4s -> hand-over 10.2s.
+
+## v22–v23
+- Click any education entry or project title (all six themes, home and pages) to open a full detail pop-up (`components/shared/DetailModal.tsx`).
+- Contact links show real brand icons, including GitHub (`components/shared/SocialIcon.tsx`).
+- Photos per theme: `/edit` → **Photos**. Each theme gets its own portrait plus a gallery drawn in that site's style (`components/shared/ThemeGallery.tsx`); each photo can show on the home page, the about page or both.
+- Education has new optional fields (location, highlights, subjects, photo); skill groups have an optional picture used by Netflix tool tiles.
+- v23: fixed sideways scroll of the tag chips on the Google home page at phone width; Google home project titles open the detail pop-up.
+
+## v24–v31 (summary)
+- v31: theme-original detail pop-ups for Education/Projects (`DetailModal.tsx`) and Apple lighting (`AppleMotion.tsx`, `ApplePages.tsx`, `AppleSite.tsx`).
+
+## v32 — build-verified
+Verified in a sandbox with working npm: `npm install`, `npx tsc --noEmit`, `npx eslint .` and `npx next build` all pass (Next 16.2.9). Not viewed in a browser.
+- **P4 Adobe theme (new, 7th card on the selector):** `components/intros/AdobeIntro.tsx` (six app tiles fold into the red A), `components/sites/AdobeSite.tsx` (skills as app icons, projects as "Recent files"), `components/pages/AdobePages.tsx` (About / Tools / Files / Contact), shared bits in `components/shared/AdobeBits.tsx`. Registered in `types.ts`, `companies.ts`, `globals.css`, `ThemeShell`, `SiteRouter`, `IntroRouter`, `SectionPages`, `MobileTabBar`, `Selector` (glyph + "1–7"), `/edit` Photos tab. Detail pop-up uses the Classic panel for Adobe. Game: Bug Squash.
+- **P5 Netflix Photos page:** new `photos` page (poster wall + viewer with ←/→/Esc), added to the Netflix home nav and pages nav. Photos come from `/edit → Photos → Netflix` (main portrait + gallery).
+- **P7 Amazon wordmark:** code review only. The smile runs under "priyanshu" (not ".in"), curves up at the end and has an arrow tip. Needs an on-screen look.
+- **P10 Prime Dash:** swipe steering, slightly forgiving hitboxes, a pickup always follows two hazard rows, gentle time-based speed ramp, spacing 210→230px, lower DPR on touch.
+- **P11 mobile performance (partial):** `CursorTrail` is off on touch screens; `ParticlesBg` uses 40% of the dots on phones, none for reduced motion, and idles while the tab is hidden.
+
+## v33
+- Adobe skill icons use pictures from `/edit → Tile images` (per-theme or all themes).
+- Games (Dino, Binge Run, Prime Dash, Breakout) load on first open via `next/dynamic`.
+- tsc, eslint and next build pass.
+
+## Status board
+| Item | State |
+|---|---|
+| P0 build health | done (v32 passes tsc, eslint, build) |
+| P1 detail views | done in v31 (needs on-screen check) |
+| P2 Apple lighting | done in v31 (needs on-screen check) |
+| P3 extra features per theme | NOT done — exact spec was not available; Google already has "Feeling lucky?" |
+| P4 Adobe theme | done in v32 (needs on-screen check; sound reuses pop/whoosh/success) |
+| P5 Netflix Photos page | done in v32 |
+| P6 Netflix intro | blocked — needs `NetflixIntro-main.zip` |
+| P7 Amazon wordmark | reviewed in code only |
+| P8 tile-image tests | partial — Adobe skill icons now take tile pictures; Google, Amazon and Classic still ignore them; no visual test |
+| P9 on-screen checks | NOT done — no browser available in the sandbox |
+| P10 Prime Dash tuning | done in v32 (needs a play-test) |
+| P11 mobile performance | partial — games now lazy-loaded; Apple scroll effects and intro frame rate still unprofiled |
+| P12 bring older versions up to date | NOT done |
+
+See `HANDOFF_PROMPT.md` for the prompt to continue from here.

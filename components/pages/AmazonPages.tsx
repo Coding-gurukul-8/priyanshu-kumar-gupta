@@ -8,6 +8,10 @@ import { SitePage } from "@/lib/types";
 import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
 import { CountUp } from "@/components/shared/CountUp";
 import { MailForm, ok, projectLink, stripName, useSocials, useTechGroups } from "./common";
+import { DetailLink } from "@/components/shared/DetailModal";
+import { SocialLabel } from "@/components/shared/SocialIcon";
+import { AmazonWordmark } from "@/components/shared/BrandMarks";
+import { ThemeGallery } from "@/components/shared/ThemeGallery";
 
 const OR = "#FF9900";
 const NAV: { label: string; page: SitePage }[] = [{ label: "About this item", page: "about" }, { label: "Specifications", page: "skills" }, { label: "Shop all projects", page: "projects" }, { label: "Ask the seller", page: "contact" }];
@@ -38,7 +42,7 @@ function About() {
       <section className="lg:col-span-3">
         {settings.sections.stats && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">{stats.map((s, i) => <div key={i} className="rounded-lg border p-4 text-center" style={box}><p className="text-3xl font-extrabold" style={{ color: OR }}><CountUp value={s.value} /></p><p className="text-xs text-white/60 uppercase">{s.label}</p></div>)}</div>}
         <h2 className="font-bold text-lg mb-3">Product information · Education</h2>
-        <table className="w-full text-sm border" style={{ borderColor: "var(--border)" }}><tbody>{education.map((e, i) => <tr key={i} className="border-b" style={{ borderColor: "var(--border)" }}><th className="text-left p-3 w-1/3 font-semibold" style={{ background: "var(--surface)" }}>{e.degree}</th><td className="p-3 text-white/75">{e.school} · {e.dates}{e.grade ? ` · ${e.grade}` : ""}</td></tr>)}</tbody></table>
+        <table className="w-full text-sm border" style={{ borderColor: "var(--border)" }}><tbody>{education.map((e, i) => <tr key={i} className="border-b" style={{ borderColor: "var(--border)" }}><th className="text-left p-3 w-1/3 font-semibold" style={{ background: "var(--surface)" }}><DetailLink edu={i} className="font-semibold hover:underline">{e.degree}</DetailLink></th><td className="p-3 text-white/75">{e.school} · {e.dates}{e.grade ? ` · ${e.grade}` : ""}</td></tr>)}</tbody></table>
       </section>
     </div>
   );
@@ -70,7 +74,7 @@ function Shop() {
       <div className="space-y-4">{list.map((p) => (
         <article key={p.id} className="grid sm:grid-cols-[200px_1fr_220px] gap-5 rounded-lg border p-4" style={box}>
           <ProjectThumb title={stripName(p.title)} image={p.image} className="min-h-[140px] rounded" />
-          <div><h2 className="font-bold text-lg" style={{ color: "#6bb7ff" }}>{stripName(p.title)}</h2><p className="text-sm mb-1"><Stars /> <span className="text-white/50">{p.year} · {p.status}</span></p><p className="text-sm text-white/70 mb-2">{p.description}</p>
+          <div><h2 className="font-bold text-lg" style={{ color: "#6bb7ff" }}><DetailLink project={p.id} className="hover:underline">{stripName(p.title)}</DetailLink></h2><p className="text-sm mb-1"><Stars /> <span className="text-white/50">{p.year} · {p.status}</span></p><p className="text-sm text-white/70 mb-2">{p.description}</p>
             <ul className="list-disc pl-5 text-xs text-white/55 space-y-0.5">{(p.highlights ?? []).slice(0, 3).map((h, i) => <li key={i}>{h}</li>)}</ul></div>
           <div className="text-sm"><p className="text-2xl font-extrabold mb-1">{(p.status ?? "").includes("Live") ? "FREE" : "Included"}</p><p className="text-white/55 mb-3">By {p.role?.trim()}</p>
             <button type="button" onClick={() => { playSound(cart.includes(p.id) ? "click" : "pop"); setCart((c) => c.includes(p.id) ? c.filter((x) => x !== p.id) : [...c, p.id]); }} className="w-full py-2 rounded-full font-bold mb-2 cursor-pointer" style={{ background: "#FFD814", color: "#111" }}>{cart.includes(p.id) ? "✓ In cart" : "Add to cart"}</button>
@@ -86,7 +90,7 @@ function Seller() {
   return (
     <div className="grid md:grid-cols-[320px_1fr] gap-8 max-w-4xl">
       <div className="rounded-lg border p-5 self-start" style={box}><Avatar shape="circle" className="w-24 h-24 mb-3" /><h1 className="font-bold text-xl">{profile.fullName}</h1><p className="text-sm mb-2"><Stars /> 98% positive · 127 ratings</p><p className="text-sm text-white/65 mb-3">{profile.tagline}</p>
-        <p className="text-sm">📍 {profile.location}</p>{ok(profile.phone) && <p className="text-sm">📞 {profile.phone}</p>}<p className="text-sm mb-3">✉ {profile.email}</p><div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "var(--border)" }}>{l}</a>)}</div></div>
+        <p className="text-sm">📍 {profile.location}</p>{ok(profile.phone) && <p className="text-sm">📞 {profile.phone}</p>}<p className="text-sm mb-3">✉ {profile.email}</p><div className="flex flex-wrap gap-2">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" className="text-xs px-3 py-1.5 rounded-full border" style={{ borderColor: "var(--border)" }}><SocialLabel name={l} size={13} /></a>)}</div></div>
       <div><h2 className="font-bold text-xl mb-1">Ask the seller a question</h2><p className="text-sm text-white/60 mb-4">Typically replies quickly · {profile.openTo}</p>
         <MailForm inputClass="w-full rounded border px-3 py-2.5 text-sm bg-transparent outline-none" btnClass="px-8 py-2.5 rounded-full font-bold cursor-pointer" btnStyle={{ background: "#FFD814", color: "#111" }} label="Send to seller" /></div>
     </div>
@@ -100,7 +104,7 @@ export function AmazonPages() {
     <div className="min-h-screen" style={{ background: "var(--bg)", color: "var(--text)" }}>
       <header className="sticky top-0 z-[200]">
         <div className="px-4 sm:px-6 py-2.5 flex items-center gap-4" style={{ background: "var(--accent-3)" }}>
-          <button type="button" onClick={() => openPage("home")} className="font-extrabold text-lg text-white cursor-pointer">{profile.firstName.toLowerCase()}<span style={{ color: OR }}>.</span></button>
+          <button type="button" onClick={() => openPage("home")} className="cursor-pointer" aria-label="Home"><AmazonWordmark name={profile.firstName} /></button>
           <div className="flex-1" /><button type="button" onClick={openGame} title="Play Prime Dash" aria-label="Play Prime Dash" className="w-9 h-9 rounded bg-white/10 cursor-pointer">🎮</button>
           <button type="button" onClick={switchCompany} className="text-xs font-bold border border-white/50 text-white rounded px-3 py-2 cursor-pointer">↺ Switch</button>
         </div>
@@ -109,7 +113,7 @@ export function AmazonPages() {
         </nav>
       </header>
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8"><motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        {page === "about" && <About />}{page === "skills" && <Specs />}{page === "projects" && <Shop />}{page === "contact" && <Seller />}
+        {page === "about" && <><About /><ThemeGallery place="about" /></>}{page === "skills" && <Specs />}{page === "projects" && <Shop />}{page === "contact" && <Seller />}
       </motion.div></main>
     </div>
   );

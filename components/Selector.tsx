@@ -90,6 +90,15 @@ function Glyph({ id, replay }: { id: CompanyId; replay: number }) {
           />
         </svg>
       );
+    case "adobe":
+      return (
+        <svg viewBox="0 0 36 36" className="h-9 w-9" aria-hidden>
+          <rect width="36" height="36" rx="7" fill="#FA0F00" />
+          <motion.path d="M9 28 L16 8 H19 L12.5 28 Z M27 28 L20 8 H17.2 L23.8 28 Z M13.2 22.5 H23 L24 25.5 H12.2 Z" fill="#fff"
+            variants={{ rest: { opacity: 1, scale: 1 }, hover: { opacity: [0.4, 1], scale: [0.88, 1], transition: { duration: 0.5 } } }}
+            style={{ transformOrigin: "18px 18px" }} key={replay} />
+        </svg>
+      );
     default:
       return (
         <div className="flex items-center font-mono text-[#FF6B5B] text-xl h-9">
@@ -310,7 +319,7 @@ export function Selector() {
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: lastCardAt, duration: 0.6 }}
           className="mt-8 text-center text-xs text-white/35 flex items-center justify-center gap-4 flex-wrap"
         >
-          <span><kbd className="font-mono border border-white/15 rounded px-1.5 py-0.5 mr-1">1–6</kbd>jump</span>
+          <span><kbd className="font-mono border border-white/15 rounded px-1.5 py-0.5 mr-1">1–{companies.length}</kbd>jump</span>
           <span><kbd className="font-mono border border-white/15 rounded px-1.5 py-0.5 mr-1">←→</kbd>browse</span>
           <span><kbd className="font-mono border border-white/15 rounded px-1.5 py-0.5 mr-1">Esc</kbd>skip intro</span>
           <span>🔊 sound on</span>

@@ -53,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((id: string) => {
     const key = id.toLowerCase();
-    if (["about", "skills", "projects", "contact"].includes(key)) { openPage(key as SitePage); return; }
+    if (["about", "skills", "projects", "contact", "photos"].includes(key)) { openPage(key as SitePage); return; }
     document.getElementById(key)?.scrollIntoView({ behavior: "smooth" });
   }, [openPage]);
 
