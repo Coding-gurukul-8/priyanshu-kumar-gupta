@@ -102,6 +102,11 @@ Verified in a sandbox with working npm: `npm install`, `npx tsc --noEmit`, `npx 
 - **Apple page background:** photos set to "Page background" fade in behind the spotlight (several rotate every 9s, darkened with a vignette). Without any, the page stays black. `ThemePhoto.place` gained `"background"`; `useThemePhotos()` now returns `backgrounds` and keeps them out of the gallery.
 - Checked: tsc, eslint, next build pass. In headless Chromium at 1280 and 390px I looked at: Apple home top (spotlight), Apple stat tiles (glass) on both sizes, and the editor Photos card after uploading 3 files (2 gallery, 1 background); the background image element rendered on the Apple site. NOT checked: Apple inner pages on screen, reduced-motion rendering, frame rate on a real phone, backdrop-filter cost on low-end phones.
 
+## v39 — Apple: scroll-lit text (dark grey → white) + Apple-style hover (STILL NOT BUILD-VERIFIED)
+- All Apple text blocks (LitWords, LitHeading, ScrollFade/Reveal, Rise non-glass) start dark grey (brightness .38, never lower) as they rise from the bottom edge and turn white by ~55% of the screen; still fade only in the 20%→10% band under the top bar. Same live getBoundingClientRect loop as v38 (`runFade`), via `filter: brightness()`; reduced motion = plain white.
+- Tiles lift/scale 1.02 on hover (apple.com bento feel).
+- Tune: the 0.94/0.38 numbers and .38 floor in `runFade`.
+
 ## v38 — Apple: text can no longer disappear (STILL NOT BUILD-VERIFIED, sandbox has no network)
 ROOT CAUSE found by reading the code: AppleBackdrop was a fixed layer at z-index 0 with a solid black background. A positioned z-index:0 layer paints OVER plain in-flow text, so every piece of text not inside an animated (transformed/opacity) wrapper was covered. Fix: backdrop zIndex -1 (the page wrapper is its own stacking context). LitLayer is also z -1 inside tiles (behind text) except on image frames (`over`).
 - Second cause: scroll-offset fades (useScroll target) go stale when layout shifts and could leave text at opacity 0. Replaced with a failsafe `useTopFade`: opacity is 1 always unless the element's bottom is physically inside the 20%→10% band from the top (read live via getBoundingClientRect, one rAF-batched scroll listener). If JS fails, text stays visible.
@@ -142,3 +147,13 @@ Sandbox had no network, so npm install failed: tsc/eslint/next build and every b
 | P12 bring older versions up to date | NOT done |
 
 See `HANDOFF_PROMPT.md` for the prompt to continue from here.
+
+## v40 — Apple: per-line scroll fade, word-by-word light, build-verified
+**Verified this time** (network was available): `npm install`, `tsc`, `eslint`, `next build` all pass; Apple checked with Playwright at 390px and 1280px (home, Overview, Tech Specs, Store, Support); scroll frame times measured with CPU throttled 4x against pristine v39.
+- **Top fade is per line, not per block** (AppleMotion.tsx `runFade`): a CSS mask anchored to the screen, gone above 10% from the top, fully visible from 20%. Only blocks touching that band carry a mask. Replays in reverse when scrolling up.
+- **Dark grey → white light** is one static fixed overlay (`AppleLightFall`, z 40, under the top bars, off for reduced motion): white from mid-screen up, easing to 62% black (≈38% brightness) at the bottom edge. Zero per-frame cost.
+- **`LitWords`** lights paragraphs word by word (34% → 100%) in reading order as they rise. (Per-letter was tried and made scrolling slower; word level keeps it at ~16.7 ms median.)
+- More blocks wrapped: subtitles, role line, Education heading, Store card (`RiseMotion`), Support copy and form.
+- `LitHeading` scales 0.92 → 1 as it rises; home project images grow into place; Overview/Tech Specs/Store/Support nav has a sliding pill (`layoutId="ap-seg"`).
+- Perf finding: overlay, headline scale and image scale are cheap; per-letter spans + per-frame masks were the cost.
+- Not done yet: pinned/sticky product sections, gradient headline text, tile pictures on glass stat tiles. Glass tiles themselves are not masked (they pass under the top bar like apple.com tiles).

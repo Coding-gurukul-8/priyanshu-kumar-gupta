@@ -14,7 +14,7 @@ import { IconLabel } from "@/components/shared/SocialIcon";
 import { DetailLink } from "@/components/shared/DetailModal";
 import { tileKey, tilePictureStyle, useTileImages } from "@/lib/useTileImages";
 import { ThemeGallery } from "@/components/shared/ThemeGallery";
-import { AppleBackdrop, LitHeading, LitLayer, LitWords, ScrollFade as Reveal } from "@/components/shared/AppleMotion";
+import { AppleBackdrop, AppleLightFall, LitHeading, LitLayer, LitWords, ScrollFade as Reveal } from "@/components/shared/AppleMotion";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -121,9 +121,11 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end","end start"] });
   const y = useTransform(scrollYProgress, [0,1], [60,-60]);
+  /* image frame grows into place as it rises to the middle of the screen, then settles */
+  const scale = useTransform(scrollYProgress, [0,0.4,1], [0.86,1,0.98]);
   return (
     <div ref={ref} className={`grid md:grid-cols-2 gap-10 items-center py-20 ${i%2 ? "md:[&>*:first-child]:order-2" : ""}`}>
-      <motion.div style={{ y }} className="relative rounded-3xl overflow-hidden ap-glass">
+      <motion.div style={{ y, scale }} className="relative rounded-3xl overflow-hidden ap-glass">
         <ProjectThumb title={p.title} image={p.image} className="w-full aspect-[4/3] rounded-3xl" />
         <LitLayer strength={0.18} over />
       </motion.div>
@@ -144,7 +146,7 @@ export function AppleSite() {
 
   return (
     <div className="relative z-[1] min-h-screen text-white">
-      <AppleBackdrop />
+      <AppleBackdrop /><AppleLightFall />
       <ApNav />
       <ApHero />
 

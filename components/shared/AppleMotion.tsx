@@ -11,34 +11,67 @@ import { useThemePhotos } from "@/lib/useThemePhotos";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 
-/* ------------------------------------------------------------------ top fade
-   FAILSAFE: text is always opacity 1 unless it is physically inside the band 20% → 10% from the top of the screen
-   (under the top bar). Position is read live from getBoundingClientRect on scroll (no cached offsets that can go stale),
-   so nothing can get stuck hidden. If JS never runs, the text simply stays visible. */
-const fadeEls = new Set<HTMLElement>();
+/* ------------------------------------------------------------------ scroll light + top fade
+   One engine for every Apple text block. Each block gets a CSS mask whose gradient is anchored to the SCREEN (not the block),
+   recomputed live from getBoundingClientRect on scroll. So every line, even inside a tall block, is treated by where it
+   physically is: above 10% from the top it is gone (under the top bar), 10% → 20% it fades in, below 20% it is fully visible.
+   Only blocks that touch that band carry a mask, so the cost stays tiny. The dark-grey → white light is a separate static
+   overlay (<AppleLightFall/>) that costs nothing per frame. Scrolling back up replays it in reverse, because nothing is cached.
+   If JS never runs there is no mask, so the text just stays visible. */
+type FadeOpt = { lit?: boolean; chars?: HTMLElement[]; k?: number };
+const fadeEls = new Map<HTMLElement, FadeOpt>();
 let fadeQueued = false;
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const MASK = (g: string) => ({ maskImage: g, WebkitMaskImage: g });
 function runFade() {
   fadeQueued = false;
   const h = window.innerHeight;
-  const reads: [HTMLElement, number][] = [];
-  fadeEls.forEach((el) => { reads.push([el, el.getBoundingClientRect().bottom / h]); });
-  for (const [el, b] of reads) {
-    const o = b >= 0.2 ? 1 : b <= 0.1 ? 0 : (b - 0.1) / 0.1;
-    el.style.opacity = o >= 0.995 ? "" : String(o);
+  const reads: [HTMLElement, DOMRect, FadeOpt][] = [];
+  fadeEls.forEach((o, el) => reads.push([el, el.getBoundingClientRect(), o]));
+  for (const [el, r, o] of reads) {
+    if (r.bottom < -40 || r.top > h + 40) continue; // off screen: nothing to draw, the next scroll tick recomputes it
+    const a = 0.1 * h - r.top, b = 0.2 * h - r.top;
+    let g = "";
+    if (r.top < 0.2 * h) g = `linear-gradient(to bottom, rgba(0,0,0,0) ${a.toFixed(0)}px, #000 ${b.toFixed(0)}px)`;
+    if (el.dataset.apm !== g) {
+      el.dataset.apm = g;
+      const m = MASK(g || "none");
+      el.style.maskImage = m.maskImage; el.style.setProperty("-webkit-mask-image", m.WebkitMaskImage);
+    }
+    if (o.chars) {
+      /* word-by-word light: words turn from dark grey to white in reading order as the paragraph travels up (per word, not per letter, to keep scrolling light) */
+      const n = o.chars.length;
+      const k = clamp01((0.92 * h - r.top) / (0.3 * h + r.height));
+      const same = o.k === k || (o.k !== undefined && ((o.k >= 1 && k >= 1) || (o.k <= 0 && k <= 0)));
+      o.k = k;
+      const reach = k * (n + 3);
+      for (let i = 0; i < n && !same; i++) {
+        const v = clamp01((reach - i) / 3);
+        const ch = o.chars[i];
+        const val = (0.34 + 0.66 * v).toFixed(2);
+        if (ch.dataset.v !== val) { ch.dataset.v = val; ch.style.opacity = val; }
+      }
+    }
   }
 }
 function queueFade() { if (!fadeQueued) { fadeQueued = true; requestAnimationFrame(runFade); } }
-function useTopFade(ref: React.RefObject<HTMLElement | null>, enabled = true) {
+function useTopFade(ref: React.RefObject<HTMLElement | null>, enabled = true, lit = true, chars = false) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     if (fadeEls.size === 0) { window.addEventListener("scroll", queueFade, { passive: true }); window.addEventListener("resize", queueFade); }
-    fadeEls.add(el); queueFade();
-    return () => { fadeEls.delete(el); el.style.opacity = ""; if (fadeEls.size === 0) { window.removeEventListener("scroll", queueFade); window.removeEventListener("resize", queueFade); } };
-  }, [ref, enabled]);
+    /* a wrapper that holds glass tiles is never dimmed (a mask on the wrapper would flatten the tiles' blur), it only fades under the top bar */
+    const hasGlass = !!el.querySelector(".ap-glass");
+    fadeEls.set(el, { lit: lit && !hasGlass, chars: chars ? Array.from(el.querySelectorAll<HTMLElement>("[data-ch]")) : undefined });
+    queueFade();
+    return () => {
+      fadeEls.delete(el); delete el.dataset.apm; el.style.maskImage = ""; el.style.removeProperty("-webkit-mask-image");
+      if (fadeEls.size === 0) { window.removeEventListener("scroll", queueFade); window.removeEventListener("resize", queueFade); }
+    };
+  }, [ref, enabled, lit, chars]);
 }
 
-/** Wraps text: always visible on screen, fades only under the top bar. `delay` is accepted so it can stand in for Reveal. */
+/** Wraps text: visible on screen, dark grey → white as it rises, fades only under the top bar. `delay` is accepted so it can stand in for Reveal. */
 export function ScrollFade({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties; delay?: number; y?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const calm = !!useReducedMotion();
@@ -83,13 +116,22 @@ export function ParallaxFrame({ children, className }: { children: ReactNode; cl
   return <motion.div ref={ref} className={className} style={{ y, scale }}>{children}</motion.div>;
 }
 
-/** Block that is always visible. Plain text blocks fade under the top bar; glass tiles are left alone
-    (fading a glass tile would flatten its blur). */
+/** Block that is always visible: lights from dark grey to white as it rises and fades only under the top bar.
+    A glass tile is masked on its own element, so its blur keeps working. */
 export function Rise({ children, className }: { children: ReactNode; i?: number; x?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const calm = !!useReducedMotion();
-  useTopFade(ref, !calm && !className?.includes("ap-glass"));
+  useTopFade(ref, !calm);
   return <div ref={ref} className={className}>{children}</div>;
+}
+
+
+/** Same as Rise but for a framer-motion block (e.g. a card that animates in and out). */
+export function RiseMotion(props: React.ComponentProps<typeof motion.div>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const calm = !!useReducedMotion();
+  useTopFade(ref, !calm);
+  return <motion.div ref={ref} {...props} />;
 }
 
 
@@ -152,22 +194,46 @@ export function LitHeading({ children, className, style, as = "h1" }: { children
   const calm = !!useReducedMotion();
   const { scrollY } = useScroll();
   const backgroundPositionX = useTransform(scrollY, (v) => `${100 - ((v / 6) % 200 > 100 ? 200 - ((v / 6) % 200) : (v / 6) % 200)}%`);
+  /* Apple-style headline: it grows from 92% to full size as it travels from the bottom edge up to the middle of the screen */
+  const { scrollYProgress: hp } = useScroll({ target: ref, offset: ["start 0.95", "start 0.5"] });
+  const scale = useTransform(hp, [0, 1], [0.92, 1]);
   useTopFade(ref, !calm);
   const cls = `${className ?? ""}${calm ? "" : " ap-glint"}`;
   if (calm) return as === "h2" ? <h2 ref={ref} className={cls} style={style}>{children}</h2> : <h1 ref={ref} className={cls} style={style}>{children}</h1>;
   return as === "h2"
-    ? <motion.h2 ref={ref} className={cls} style={{ ...style, backgroundPositionX }}>{children}</motion.h2>
-    : <motion.h1 ref={ref} className={cls} style={{ ...style, backgroundPositionX }}>{children}</motion.h1>;
+    ? <motion.h2 ref={ref} className={cls} style={{ ...style, backgroundPositionX, scale, transformOrigin: "left center" }}>{children}</motion.h2>
+    : <motion.h1 ref={ref} className={cls} style={{ ...style, backgroundPositionX, scale, transformOrigin: "left center" }}>{children}</motion.h1>;
 }
 
-/** Paragraph, always fully readable on screen; it only fades out under the top bar. */
+/** Paragraph that lights up word by word (dark grey → white, in reading order) as it rises through the screen.
+    Always readable (never below 34%), and it fades only under the top bar. Plain white when motion is reduced. */
 export function LitWords({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const calm = !!useReducedMotion();
-  useTopFade(ref, !calm);
-  return <p ref={ref} className={className} style={style}>{text}</p>;
+  useTopFade(ref, !calm, false, true);
+  if (calm) return <p ref={ref} className={className} style={style}>{text}</p>;
+  return (
+    <p ref={ref} className={className} style={style} aria-label={text}>
+      {text.split(" ").map((w, wi, all) => (
+        <span key={wi} aria-hidden>
+          <span data-ch style={{ opacity: 0.34 }}>{w}</span>
+          {wi < all.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </p>
+  );
 }
 
+
+/** The scroll light, as one fixed overlay: everything is white from the middle of the screen up, and eases to dark grey
+    (never darker than 38% brightness) toward the bottom edge. Because it depends only on where something is on the screen,
+    text rising from the bottom turns white and text sinking back turns grey again, with zero per-frame work.
+    Sits under the top bar and the mobile tab bar, never blocks clicks, and is off for reduced motion. */
+export function AppleLightFall() {
+  const calm = !!useReducedMotion();
+  if (calm) return null;
+  return <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: 40, background: "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 56%, rgba(0,0,0,.62) 94%, rgba(0,0,0,.62) 100%)" }} />;
+}
 
 /** Fixed backdrop behind the whole Apple site: a spotlight that enters from the top-left corner, swings down in a slow arc,
     while a soft pool of light circles and slides down the page as you scroll. Optional background photos
