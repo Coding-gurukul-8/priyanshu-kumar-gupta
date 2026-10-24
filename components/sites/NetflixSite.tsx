@@ -9,7 +9,7 @@ import { TextScramble } from "@/components/shared/TextScramble";
 import { TiltCard } from "@/components/shared/TiltCard";
 
 export function NetflixSite() {
-  const { switchCompany, openGame } = useApp();
+  const { switchCompany, openGame, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
 
@@ -20,7 +20,7 @@ export function NetflixSite() {
         <span className="font-display text-2xl tracking-wide" style={{ color:"var(--accent)" }}>PRIYANSHU</span>
         <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/80">
           {["About","Categories","New Releases","Continue Watching","My List"].filter(l => l !== "Continue Watching" || showExperience).map(l => (
-            <a key={l} href="#" className="hover:text-white transition-colors">{l}</a>
+            <a key={l} href="#" onClick={(e) => { e.preventDefault(); go(l === "About" ? "about" : l === "Categories" ? "projects" : l === "My List" ? "contact" : "projects"); }} className="hover:text-white transition-colors">{l}</a>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -50,8 +50,8 @@ export function NetflixSite() {
             {profile.bio}
           </motion.p>
           <motion.div initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.42 }} className="flex gap-3">
-            <motion.a href="#projects" className="flex items-center gap-2 bg-white text-black font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>▶ Play</motion.a>
-            <motion.a href="#contact" className="flex items-center gap-2 bg-white/20 font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>+ My List</motion.a>
+            <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="flex items-center gap-2 bg-white text-black font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>▶ Play</motion.a>
+            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="flex items-center gap-2 bg-white/20 font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>+ My List</motion.a>
           </motion.div>
         </div>
       </header>
@@ -69,7 +69,7 @@ export function NetflixSite() {
                   <span className="text-[11px] font-bold" style={{ color:"var(--accent)" }}>98% Match</span>
                 </div>
                 <p className="text-xs text-white/55 mb-2 line-clamp-2">{p.description}</p>
-                <a href={p.link} className="text-xs font-bold" style={{ color:"var(--accent)" }}>▶ Watch the build</a>
+                <a href={(p.demo && p.demo.trim()) || p.github || p.link} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color:"var(--accent)" }}>▶ Watch the build</a>
               </div>
             </motion.article>
           ))}

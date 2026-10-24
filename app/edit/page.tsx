@@ -309,6 +309,8 @@ export default function EditPage() {
             </div>
             <Field label="Role line"><Text v={P.role} set={sp("role")} ph="Full-Stack Developer · Data Scientist" /></Field>
             <Field label="Tagline" hint="One punchy sentence shown near contact."><Text v={P.tagline} set={sp("tagline")} /></Field>
+            <Field label="Amazon theme — price label" hint={`The big “FREE” label on the Amazon theme. Leave empty for FREE.`}><Text v={P.priceLabel ?? ""} set={sp("priceLabel")} ph="FREE" /></Field>
+            <Field label="Amazon theme — price note" hint="Small line beside it."><Text v={P.priceNote ?? ""} set={sp("priceNote")} ph="Available now, ships immediately" /></Field>
             <Field label="Short bio"><Area v={P.bio} set={sp("bio")} /></Field>
             <Field label="Second paragraph"><Area v={P.bioSecondary} set={sp("bioSecondary")} /></Field>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>

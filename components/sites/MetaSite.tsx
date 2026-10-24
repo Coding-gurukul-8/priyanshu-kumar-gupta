@@ -70,7 +70,7 @@ function Post({
 }
 
 export function MetaSite() {
-  const { switchCompany, openGame, playSound } = useApp();
+  const { switchCompany, openGame, playSound, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
   const [following, setFollowing] = useState(false);
@@ -106,7 +106,7 @@ export function MetaSite() {
             <span className="px-2.5 py-1 rounded-full text-xs" style={{ background:"var(--surface)" }}>🟢 {profile.openTo}</span>
           </div>
           <div className="flex gap-3 mb-6">
-            <motion.a href="#contact" className="flex-1 text-center font-bold px-4 py-2.5 rounded-lg" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.02 }}>Message</motion.a>
+            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="flex-1 text-center font-bold px-4 py-2.5 rounded-lg" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.02 }}>Message</motion.a>
             <motion.button
               onClick={() => { setFollowing(f => !f); playSound("like"); }}
               className="flex-1 font-bold px-4 py-2.5 rounded-lg border"
@@ -122,7 +122,7 @@ export function MetaSite() {
         {/* STORY RINGS */}
         <div id="skills" className="flex gap-4 overflow-x-auto no-scrollbar py-4 mb-2">
           {skills.map((s,i) => (
-            <a key={s.id} href="#skills" className="flex-none flex flex-col items-center gap-1.5 w-20 text-center">
+            <a key={s.id} href="#skills" onClick={(e) => { e.preventDefault(); go("skills"); }} className="flex-none flex flex-col items-center gap-1.5 w-20 text-center">
               <span className="w-16 h-16 rounded-full p-[3px] flex" style={{ background: STORY_GRADS[i % STORY_GRADS.length] }}>
                 <span className="w-full h-full rounded-full flex items-center justify-center text-xl" style={{ background:"var(--surface)" }}>
                   {STORY_ICONS[s.id] ?? "⚡"}

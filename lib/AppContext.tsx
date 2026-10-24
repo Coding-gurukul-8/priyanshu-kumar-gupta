@@ -7,7 +7,7 @@ import {
   useState,
   ReactNode,
 } from "react";
-import { CompanyId, Stage } from "./types";
+import { CompanyId, Stage, SitePage } from "./types";
 import { useSound, SoundType } from "./useSound";
 import { unlockAudio } from "./soundEngine";
 
@@ -17,6 +17,11 @@ interface AppContextValue {
   selectCompany: (id: CompanyId) => void;
   finishIntro: () => void;
   switchCompany: () => void;
+  /** Which full page of the site is open ("home" = the brand-styled landing page). */
+  page: SitePage;
+  openPage: (p: SitePage) => void;
+  /** Nav helper: opens a full page for about/skills/projects/contact, otherwise scrolls to #id. */
+  go: (id: string) => void;
   gameOpen: boolean;
   openGame: () => void;
   closeGame: () => void;
@@ -30,6 +35,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<Stage>("select");
   const [company, setCompany] = useState<CompanyId | null>(null);
+  const [page, setPage] = useState<SitePage>("home");
   const [gameOpen, setGameOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const playSound = useSound(muted);
@@ -40,13 +46,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStage("intro");
   }, []);
 
+  const openPage = useCallback((p: SitePage) => {
+    setPage(p);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  }, []);
+
+  const go = useCallback((id: string) => {
+    const key = id.toLowerCase();
+    if (["about", "skills", "projects", "contact"].includes(key)) { openPage(key as SitePage); return; }
+    document.getElementById(key)?.scrollIntoView({ behavior: "smooth" });
+  }, [openPage]);
+
   const finishIntro = useCallback(() => {
+    setPage("home");
     setStage("site");
   }, []);
 
   const switchCompany = useCallback(() => {
     setStage("select");
     setCompany(null);
+    setPage("home");
     setGameOpen(false);
   }, []);
 
@@ -62,6 +81,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectCompany,
         finishIntro,
         switchCompany,
+        page,
+        openPage,
+        go,
         gameOpen,
         openGame,
         closeGame,

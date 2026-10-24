@@ -9,12 +9,13 @@ import { Avatar } from "@/components/shared/Avatar";
 import { RippleButton } from "@/components/shared/RippleButton";
 import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
+import { SitePage } from "@/lib/types";
 import { TextScramble } from "@/components/shared/TextScramble";
 
 const NAME_COLORS = ["#4285F4","#EA4335","#FBBC05","#4285F4","#34A853","#EA4335","#4285F4","#EA4335","#FBBC05"];
 
 export function GoogleSite() {
-  const { switchCompany, openGame } = useApp();
+  const { switchCompany, openGame, openPage } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
   const [query, setQuery] = useState("priyanshu projects");
@@ -35,8 +36,8 @@ export function GoogleSite() {
             ))}
           </span>
           <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-[#5f6368]">
-            {["About","Skills","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
-              <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-[#4285F4] transition-colors">{l}</a>
+            {["About","Skills","Projects","Contact"].map(l => (
+              <button key={l} type="button" onClick={() => openPage(l.toLowerCase() as SitePage)} className="hover:text-[#4285F4] transition-colors cursor-pointer">{l}</button>
             ))}
           </div>
           <div className="flex items-center gap-2">
@@ -57,10 +58,10 @@ export function GoogleSite() {
           <p className="text-[#4d5156] max-w-lg mb-6">{profile.bio}</p>
           <div className="flex gap-3 flex-wrap">
             <RippleButton onClick={() => {}} className="bg-[#1a73e8] text-white font-medium px-6 py-2.5 rounded-md hover:bg-[#1765cc] transition-colors">
-              <a href="#projects">View projects</a>
+              <span onClick={() => openPage("projects")}>View projects</span>
             </RippleButton>
             <RippleButton onClick={() => {}} className="border border-[#dadce0] font-medium px-6 py-2.5 rounded-md hover:bg-[#f8f9fa] transition-colors">
-              <a href="#contact">Get in touch</a>
+              <span onClick={() => openPage("contact")}>Get in touch</span>
             </RippleButton>
           </div>
         </div>
@@ -81,7 +82,7 @@ export function GoogleSite() {
 
       {/* SKILLS */}
       <section id="skills" className="max-w-5xl mx-auto px-6 py-10">
-        <h2 className="font-display font-semibold text-2xl mb-5">Skills</h2>
+        <div className="flex items-end justify-between mb-5"><h2 className="font-display font-semibold text-2xl">Skills</h2><button type="button" onClick={() => openPage("skills")} className="text-sm font-medium text-[#1a73e8] cursor-pointer">All skills →</button></div>
         <div className="grid md:grid-cols-3 gap-4">
           {skills.map((s,i) => {
             const c = ["#4285F4","#EA4335","#FBBC05"][i%3];
@@ -100,7 +101,7 @@ export function GoogleSite() {
 
       {/* PROJECTS — live search */}
       <section id="projects" className="max-w-5xl mx-auto px-6 py-10">
-        <h2 className="font-display font-semibold text-2xl mb-5">Projects</h2>
+        <div className="flex items-end justify-between mb-5"><h2 className="font-display font-semibold text-2xl">Projects</h2><button type="button" onClick={() => openPage("projects")} className="text-sm font-medium text-[#1a73e8] cursor-pointer">All projects in detail →</button></div>
         <div className="flex items-center gap-3 rounded-full border border-[#dadce0] px-5 py-3 mb-2 max-w-lg shadow-sm focus-within:shadow-md transition-shadow">
           <span>🔍</span>
           <input value={query} onChange={e => setQuery(e.target.value)} className="flex-1 outline-none text-sm bg-transparent" placeholder="Search projects, e.g. AI/ML, full-stack…" />
@@ -112,7 +113,7 @@ export function GoogleSite() {
           {filtered.map(p => (
             <Reveal key={p.id}>
               <p className="text-sm text-[#202124]">priyanshu.dev <span className="text-[#5f6368]">› projects › {p.title.toLowerCase().replace(/\s+/g,"-")}</span></p>
-              <a href={p.link} className="text-[#1a0dab] text-xl hover:underline block mb-1">{p.title}</a>
+              <button type="button" onClick={() => openPage("projects")} className="text-[#1a0dab] text-xl hover:underline block mb-1 text-left cursor-pointer">{p.title.trim()}</button>
               <p className="text-[#4d5156] text-sm mb-2">{p.description}</p>
               <div className="flex gap-2">
                 {p.tags.map(t => <span key={t} className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#f1f3f4] text-[#5f6368]">{t}</span>)}
@@ -160,6 +161,7 @@ export function GoogleSite() {
 
       <section id="contact" className="max-w-5xl mx-auto px-6 py-12">
         <h2 className="font-display font-semibold text-2xl mb-2">Contact</h2>
+        <button type="button" onClick={() => openPage("contact")} className="mb-4 text-sm font-medium text-[#1a73e8] cursor-pointer">Open the contact page →</button>
         <p className="text-[#5f6368] mb-6 max-w-md">{profile.bioSecondary || "Open to internships, collabs, and interesting conversations."}</p>
         <div className="flex flex-wrap gap-3">
           {[{l:"✉ Email",h:`mailto:${profile.email}`},{l:"⌥ GitHub",h:profile.socials.github},{l:"in LinkedIn",h:profile.socials.linkedin},{l:"𝕏 Twitter",h:profile.socials.twitter}].map(({l,h}) => (

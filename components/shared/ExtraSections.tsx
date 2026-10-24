@@ -6,6 +6,7 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { ExperienceItem } from "@/lib/types";
 import { ProjectThumb } from "./Avatar";
 import { Reveal, RevealStagger, staggerItem } from "./Reveal";
+import { CountUp } from "./CountUp";
 
 const ok = (u?: string | null) => !!u && u.trim() !== "" && u.trim() !== "#";
 const border = { borderColor: "var(--border)" } as const;
@@ -153,7 +154,7 @@ export function ExtraSections() {
           <RevealStagger className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {stats.map((s, i) => (
               <motion.div key={i} variants={staggerItem} className="rounded-[var(--radius)] border p-6 text-center" style={card}>
-                <p className="font-display font-bold text-4xl mb-1" style={{ color: "var(--accent)" }}>{s.value}</p>
+                <p className="font-display font-bold text-4xl mb-1" style={{ color: "var(--accent)" }}><CountUp value={s.value} /></p>
                 <p className="text-xs font-bold uppercase tracking-wider" style={muted}>{s.label}</p>
               </motion.div>
             ))}

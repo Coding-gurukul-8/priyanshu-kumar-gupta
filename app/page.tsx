@@ -16,7 +16,7 @@ function Shell() {
 
   return (
     <ThemeShell>
-      <MuteToggle />
+      {stage !== "site" && <MuteToggle />}
       <AnimatePresence>
         {stage === "select" && <Selector key="selector" />}
       </AnimatePresence>

@@ -8,7 +8,12 @@ import { IntroShell, useIntroAudio, useAt, typingTimes, useElapsedCount, AudioCu
 
 const BLUE = "#4285F4", RED = "#EA4335", YELLOW = "#FBBC05", GREEN = "#34A853";
 const LOGO: [string, string][] = [["G", BLUE], ["o", RED], ["o", YELLOW], ["g", BLUE], ["l", GREEN], ["e", RED]];
+// one colour per LETTER (spaces skipped), cycling the logo order, so every word starts on a new colour
 const NAME_COLORS = [BLUE, RED, YELLOW, BLUE, GREEN, RED];
+function nameColors(name: string): (string | undefined)[] {
+  let n = 0;
+  return name.split("").map((ch) => (ch === " " ? undefined : NAME_COLORS[n++ % NAME_COLORS.length]));
+}
 const SUFFIXES = ["portfolio", "full stack developer", "projects", "github", "resume"];
 
 /**
@@ -160,7 +165,7 @@ export function GoogleIntro({ onComplete }: { onComplete: () => void }) {
                 </div>
                 <h2 className="text-[clamp(1.25rem,4.2vw,1.55rem)] leading-snug mb-1 group-hover:underline decoration-2 underline-offset-2" style={{ color: "#1a0dab", fontFamily: "Arial, sans-serif" }}>
                   {profile.fullName.split("").map((ch, i) => (
-                    <motion.span key={i} style={{ color: ch === " " ? undefined : NAME_COLORS[i % NAME_COLORS.length], display: "inline-block", whiteSpace: "pre" }}
+                    <motion.span key={i} style={{ color: nameColors(profile.fullName)[i], display: "inline-block", whiteSpace: "pre" }}
                       initial={{ opacity: 0, y: -14, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.1 + i * 0.03 }}>{ch}</motion.span>
                   ))}

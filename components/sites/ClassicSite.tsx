@@ -12,7 +12,7 @@ import { ParticlesBg } from "@/components/shared/ParticlesBg";
 import { CursorTrail } from "@/components/shared/CursorTrail";
 
 export function ClassicSite() {
-  const { switchCompany, openGame } = useApp();
+  const { switchCompany, openGame, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
 
@@ -29,7 +29,7 @@ export function ClassicSite() {
           </span>
           <div className="hidden sm:flex items-center gap-6 text-sm font-semibold" style={{ color:"var(--text-muted)" }}>
             {["about","skills","projects","experience","contact"].filter(s => s !== "experience" || showExperience).map(s => (
-              <a key={s} href={`#${s}`} className="hover:text-[var(--accent)] transition-colors capitalize">{s}</a>
+              <a key={s} href={`#${s}`} onClick={(e) => { e.preventDefault(); go(s); }} className="hover:text-[var(--accent)] transition-colors capitalize">{s}</a>
             ))}
           </div>
           <div className="flex items-center gap-2">
@@ -68,8 +68,8 @@ export function ClassicSite() {
             </div>
             <p className="max-w-md mb-8" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
             <div className="flex gap-3 flex-wrap">
-              <motion.a href="#projects" className="px-6 py-3 rounded-[var(--radius)] font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
-              <motion.a href="#contact" className="px-6 py-3 rounded-[var(--radius)] font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>Get in touch</motion.a>
+              <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="px-6 py-3 rounded-[var(--radius)] font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
+              <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="px-6 py-3 rounded-[var(--radius)] font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>Get in touch</motion.a>
             </div>
           </div>
           <motion.div initial={{ opacity:0, scale:0.9 }} animate={{ opacity:1, scale:1 }} transition={{ duration:0.8, ease:[0.16,1,0.3,1] }}>

@@ -6,6 +6,9 @@ export type CompanyId =
   | "meta"
   | "classic";
 
+/** A full page inside a site. "home" is the landing page. */
+export type SitePage = "home" | "about" | "skills" | "projects" | "contact";
+
 export type Stage = "select" | "intro" | "site";
 
 export interface Project {
@@ -107,6 +110,10 @@ export interface ProfileData {
   phone: string;
   resumeUrl: string | null;
   socials: Socials;
+  /** Amazon theme: the big price-style label (default "FREE"). */
+  priceLabel?: string;
+  /** Amazon theme: the small line beside the price label. */
+  priceNote?: string;
   avatarSrc: string | null;
   coverSrc: string | null;
 }

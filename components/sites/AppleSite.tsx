@@ -14,7 +14,7 @@ import { Project } from "@/lib/types";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 function ApNav() {
-  const { switchCompany, openGame } = useApp();
+  const { switchCompany, openGame, go } = useApp();
   const { data: { profile, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
   const { scrollY } = useScroll();
@@ -32,12 +32,12 @@ function ApNav() {
         <span className="font-semibold tracking-tight">{profile.firstName}</span>
         <div className="hidden sm:flex items-center gap-6 text-white/80 font-medium">
           {["about","skills","projects","experience","contact"].filter(s => s !== "experience" || showExperience).map(s => (
-            <a key={s} href={`#${s}`} className="hover:text-white transition-colors capitalize">{s}</a>
+            <a key={s} href={`#${s}`} onClick={(e) => { e.preventDefault(); go(s); }} className="hover:text-white transition-colors capitalize">{s}</a>
           ))}
         </div>
         <div className="flex items-center gap-2">
           <button onClick={openGame} className="w-8 h-8 rounded-full flex items-center justify-center border border-white/20 text-sm" aria-label="Play Breakout" title="Play Breakout">🎮</button>
-          <button onClick={switchCompany} className="text-xs font-bold border border-white/20 rounded-full px-3 py-1.5">↺</button>
+          <button onClick={switchCompany} className="text-xs font-bold border border-white/30 rounded-full px-3 py-1.5">↺ Switch</button>
         </div>
       </div>
     </motion.nav>
@@ -45,6 +45,7 @@ function ApNav() {
 }
 
 function ApHero() {
+  const { go } = useApp();
   const { data: { profile } } = usePortfolioData();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start","end start"] });
@@ -62,8 +63,8 @@ function ApHero() {
           </h1>
           <p className="text-white/70 max-w-md mb-8">{profile.bio}</p>
           <div className="flex gap-4">
-            <motion.a href="#projects" className="bg-white text-black font-medium px-6 py-3 rounded-full" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View work</motion.a>
-            <a href="#contact" className="text-[#2997ff] font-medium px-6 py-3">Get in touch ›</a>
+            <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="bg-white text-black font-medium px-6 py-3 rounded-full" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View work</motion.a>
+            <a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="text-[#2997ff] font-medium px-6 py-3">Get in touch ›</a>
           </div>
         </motion.div>
       </div>
@@ -91,7 +92,7 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
 }
 
 export function AppleSite() {
-  const { switchCompany, openGame } = useApp();
+  const { switchCompany, openGame, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
 

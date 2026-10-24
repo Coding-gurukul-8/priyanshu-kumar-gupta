@@ -15,8 +15,20 @@ function Stars({ value }: { value: number }) {
 }
 
 export function AmazonSite() {
-  const { switchCompany, openGame, playSound } = useApp();
-  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const { switchCompany, openGame, playSound, go } = useApp();
+  const { data: { profile, skills, projects, experience, techStack, settings } } = usePortfolioData();
+  const [search, setSearch] = useState("");
+  const hits = (() => {
+    const q = search.toLowerCase().trim();
+    if (!q) return [] as { kind: string; label: string; page: string }[];
+    const has = (...v: (string | undefined)[]) => v.join(" ").toLowerCase().includes(q);
+    return [
+      ...projects.filter(p => has(p.title, p.description, p.tags.join(" "))).map(p => ({ kind: "Project", label: p.title.trim(), page: "projects" })),
+      ...skills.filter(k => has(k.title, k.description, k.tags.join(" "))).map(k => ({ kind: "Skill", label: k.title, page: "skills" })),
+      ...techStack.filter(t => has(t.name, t.category)).map(t => ({ kind: t.category, label: t.name, page: "skills" })),
+      ...(settings.sections.experience ? experience.filter(x => has(x.role, x.org, x.description)).map(x => ({ kind: "Experience", label: `${x.role} — ${x.org}`, page: "about" })) : []),
+    ].slice(0, 8);
+  })();
   const showExperience = settings.sections.experience && experience.length > 0;
   const [cart, setCart] = useState<number[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -37,13 +49,24 @@ export function AmazonSite() {
           <span className="font-display font-extrabold text-lg tracking-wide text-white">
             priyanshu<span style={{ color:"var(--accent)" }}>.</span>
           </span>
-          <div className="hidden md:flex items-center flex-1 max-w-md bg-white rounded-md overflow-hidden">
-            <input disabled placeholder="Search projects, skills, experience" className="flex-1 px-3 py-2 text-sm text-black outline-none" />
-            <span className="px-3 py-2" style={{ background:"var(--accent)" }}>🔍</span>
+          <div className="hidden md:block relative flex-1 max-w-md">
+            <form className="flex items-center bg-white rounded-md overflow-hidden" onSubmit={(e) => { e.preventDefault(); if (hits[0]) { go(hits[0].page); setSearch(""); } }}>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects, skills, experience" aria-label="Search the portfolio" className="flex-1 px-3 py-2 text-sm text-black outline-none" />
+              <button type="submit" className="px-3 py-2 cursor-pointer" style={{ background:"var(--accent)" }} aria-label="Search">🔍</button>
+            </form>
+            {search.trim() && (
+              <ul className="absolute left-0 right-0 top-full mt-1 rounded-md overflow-hidden shadow-xl text-sm z-50" style={{ background:"#fff", color:"#111" }}>
+                {hits.length === 0 && <li className="px-3 py-2.5 text-black/60">No results for “{search}”</li>}
+                {hits.map((h, i) => (
+                  <li key={i}><button type="button" onClick={() => { go(h.page); setSearch(""); }} className="w-full text-left px-3 py-2 hover:bg-black/5 cursor-pointer flex justify-between gap-3">
+                    <span className="truncate">{h.label}</span><span className="text-xs text-black/50 shrink-0">{h.kind}</span></button></li>
+                ))}
+              </ul>
+            )}
           </div>
           <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/85">
             {["About","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
-              <a key={l} href={`#${l.toLowerCase()}`} className="hover:text-white transition-colors">{l}</a>
+              <a key={l} href={`#${l.toLowerCase()}`} onClick={(e) => { e.preventDefault(); go(l.toLowerCase()); }} className="hover:text-white transition-colors">{l}</a>
             ))}
           </div>
           <div className="flex items-center gap-2 relative">
@@ -60,7 +83,7 @@ export function AmazonSite() {
                 )}
               </AnimatePresence>
             </button>
-            <button onClick={switchCompany} className="text-xs font-bold border border-white/25 text-white rounded px-3 py-2">↺</button>
+            <button onClick={switchCompany} className="text-xs font-bold border border-white/40 text-white rounded px-3 py-2">↺ Switch</button>
 
             <AnimatePresence>
               {cartOpen && (
@@ -79,7 +102,7 @@ export function AmazonSite() {
                         ))}
                       </ul>
                   }
-                  <a href="#contact" className="block text-center font-bold text-sm py-2 rounded" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}>
+                  <a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="block text-center font-bold text-sm py-2 rounded" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}>
                     Proceed to Hire →
                   </a>
                 </motion.div>
@@ -100,11 +123,11 @@ export function AmazonSite() {
           </h1>
           <div className="flex items-center gap-2 mb-3"><Stars value={5} /><span className="text-sm" style={{ color:"var(--accent)" }}>(127 reviews)</span></div>
           <p className="mb-4" style={{ color:"var(--text-muted)" }}>{profile.role}</p>
-          <div className="mb-5"><span className="text-3xl font-extrabold">FREE</span><span className="ml-2 text-sm" style={{ color:"var(--text-muted)" }}>— Available now, ships immediately</span></div>
+          <div className="mb-5"><span className="text-3xl font-extrabold">{profile.priceLabel ?? "FREE"}</span><span className="ml-2 text-sm" style={{ color:"var(--text-muted)" }}>— {profile.priceNote ?? "Available now, ships immediately"}</span></div>
           <p className="mb-6 max-w-md" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
           <div className="flex gap-3 flex-wrap mb-6">
-            <motion.a href="#projects" className="px-6 py-3 rounded-full font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
-            <motion.a href="#contact" className="px-6 py-3 rounded-full font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>Contact seller</motion.a>
+            <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="px-6 py-3 rounded-full font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
+            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="px-6 py-3 rounded-full font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>Contact seller</motion.a>
           </div>
           <div className="rounded-lg border p-4 text-sm space-y-1" style={{ borderColor:"var(--border)", background:"var(--surface)" }}>
             <p><b>Based in:</b> {profile.location}</p>
