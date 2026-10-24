@@ -18,12 +18,13 @@ export function GoogleSite() {
   const { switchCompany, openGame, openPage } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
-  const [query, setQuery] = useState("priyanshu projects");
+  const [query, setQuery] = useState("");
 
   const filtered = projects.filter(p => {
-    const q = query.toLowerCase().trim();
-    if (!q) return true;
-    return p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.tags.some(t => t.toLowerCase().includes(q));
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return true;
+    const hay = `${p.title} ${p.description} ${p.tags.join(" ")}`.toLowerCase();
+    return words.every(w => hay.includes(w));
   });
 
   return (
@@ -153,7 +154,7 @@ export function GoogleSite() {
         <Reveal className="rounded-2xl bg-[#f1f3f4] p-8 flex flex-wrap items-center justify-between gap-6">
           <div>
             <h2 className="font-display font-semibold text-xl mb-1">Feeling lucky?</h2>
-            <p className="text-[#5f6368] max-w-sm">A 20-second debugging reflex game.</p>
+            <p className="text-[#5f6368] max-w-sm">The Chrome offline dinosaur, rebuilt for this site.</p>
           </div>
           <RippleButton onClick={openGame} className="bg-[#1a73e8] text-white font-medium px-6 py-2.5 rounded-md">🦖 Play Dino Run</RippleButton>
         </Reveal>

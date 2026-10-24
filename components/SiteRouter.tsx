@@ -7,6 +7,7 @@ import { GoogleSite } from "./sites/GoogleSite";
 import { AppleSite } from "./sites/AppleSite";
 import { AmazonSite } from "./sites/AmazonSite";
 import { MetaSite } from "./sites/MetaSite";
+import { MobileTabBar } from "./shared/MobileTabBar";
 import { ClassicSite } from "./sites/ClassicSite";
 import { SectionPages } from "./shared/SectionPages";
 
@@ -31,6 +32,7 @@ export function SiteRouter() {
           {page === "home" && company === "amazon" && <AmazonSite />}
           {page === "home" && company === "meta" && <MetaSite />}
           {page === "home" && (company === "classic" || !company) && <ClassicSite />}
+          {page === "home" && <MobileTabBar />}
         </motion.div>
       )}
     </AnimatePresence>

@@ -6,11 +6,15 @@ import { ExtraSections } from "@/components/shared/ExtraSections";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
 import { TextScramble } from "@/components/shared/TextScramble";
+import { useMyList } from "@/lib/useMyList";
+import { projectLink } from "@/components/pages/common";
 import { TiltCard } from "@/components/shared/TiltCard";
 
 export function NetflixSite() {
   const { switchCompany, openGame, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
+  const { ids: listIds, toggle } = useMyList();
+  const saved = projects.filter((p) => listIds.includes(p.id));
   const showExperience = settings.sections.experience && experience.length > 0;
 
   return (
@@ -20,7 +24,7 @@ export function NetflixSite() {
         <span className="font-display text-2xl tracking-wide" style={{ color:"var(--accent)" }}>PRIYANSHU</span>
         <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/80">
           {["About","Categories","New Releases","Continue Watching","My List"].filter(l => l !== "Continue Watching" || showExperience).map(l => (
-            <a key={l} href="#" onClick={(e) => { e.preventDefault(); go(l === "About" ? "about" : l === "Categories" ? "projects" : l === "My List" ? "contact" : "projects"); }} className="hover:text-white transition-colors">{l}</a>
+            <a key={l} href="#" onClick={(e) => { e.preventDefault(); go(l === "About" ? "about" : l === "Categories" ? "skills" : l === "My List" ? "contact" : "projects"); }} className="hover:text-white transition-colors">{l}</a>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -50,8 +54,14 @@ export function NetflixSite() {
             {profile.bio}
           </motion.p>
           <motion.div initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.42 }} className="flex gap-3">
-            <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="flex items-center gap-2 bg-white text-black font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>▶ Play</motion.a>
-            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="flex items-center gap-2 bg-white/20 font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>+ My List</motion.a>
+            <motion.a href="#projects" onClick={(e) => { e.preventDefault(); const p = projects[0]; if (p) window.open(projectLink(p), "_blank", "noopener"); else go("projects"); }}
+              className="relative overflow-hidden flex items-center gap-2 bg-white text-black font-bold px-6 py-3 rounded"
+              animate={{ boxShadow: ["0 0 0 0 rgba(255,255,255,.55)", "0 0 0 14px rgba(255,255,255,0)"] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+              whileHover={{ scale:1.06 }} whileTap={{ scale:0.95 }}>
+              <motion.span animate={{ x: [0, 3, 0] }} transition={{ duration: 1.2, repeat: Infinity }}>▶</motion.span> Play
+            </motion.a>
+            <motion.a href="#my-list" onClick={(e) => { e.preventDefault(); document.getElementById("my-list")?.scrollIntoView({ behavior: "smooth" }); }} className="flex items-center gap-2 bg-white/20 font-bold px-6 py-3 rounded" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>ⓘ My List ({saved.length})</motion.a>
           </motion.div>
         </div>
       </header>
@@ -69,11 +79,34 @@ export function NetflixSite() {
                   <span className="text-[11px] font-bold" style={{ color:"var(--accent)" }}>98% Match</span>
                 </div>
                 <p className="text-xs text-white/55 mb-2 line-clamp-2">{p.description}</p>
-                <a href={(p.demo && p.demo.trim()) || p.github || p.link} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color:"var(--accent)" }}>▶ Watch the build</a>
+                <div className="flex items-center justify-between">
+                  <a href={projectLink(p)} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color:"var(--accent)" }}>▶ Watch the build</a>
+                  <button type="button" onClick={() => toggle(p.id)} aria-pressed={listIds.includes(p.id)} className="w-7 h-7 rounded-full border border-white/40 text-sm font-bold hover:border-white transition-colors">{listIds.includes(p.id) ? "✓" : "+"}</button>
+                </div>
               </div>
             </motion.article>
           ))}
         </div>
+      </section>
+
+      {/* MY LIST ROW — saved from New Releases (shared with the My List page) */}
+      <section id="my-list" className="px-6 sm:px-10 py-6">
+        <h2 className="font-display text-2xl mb-4 tracking-wide">My List</h2>
+        {saved.length === 0 ? (
+          <p className="text-sm text-white/50 border border-dashed border-white/20 rounded p-6 max-w-md">Nothing saved yet. Tap <b>+</b> on any New Release to add it here.</p>
+        ) : (
+          <div className="flex gap-4 overflow-x-auto no-scrollbar pb-4">
+            {saved.map((p) => (
+              <motion.article key={p.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ scale: 1.06, zIndex: 2 }} className="flex-none w-60 rounded overflow-hidden bg-[#141414] border border-white/10">
+                <ProjectThumb title={p.title} image={p.image} className="h-32" />
+                <div className="p-3 flex items-center justify-between gap-2">
+                  <a href={projectLink(p)} target="_blank" rel="noreferrer" className="font-bold text-sm truncate">▶ {p.title}</a>
+                  <button type="button" onClick={() => toggle(p.id)} className="text-xs text-white/60 hover:text-white" aria-label={`Remove ${p.title}`}>✕</button>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* SKILLS ROW */}

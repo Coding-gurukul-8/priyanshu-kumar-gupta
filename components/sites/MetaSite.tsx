@@ -27,7 +27,7 @@ function Post({
   link?: string; time: string; playSound: (t: SoundType) => void;
 }) {
   const [liked, setLiked] = useState(false);
-  const [count, setCount] = useState(Math.floor(Math.random() * 40) + 12);
+  const [count, setCount] = useState(() => 12 + ((title.length * 7 + body.length) % 40));
   const { data: { profile } } = usePortfolioData();
 
   return (
@@ -81,6 +81,11 @@ export function MetaSite() {
         <span className="font-display font-bold text-xl text-white lowercase">
           <TextScramble text="priyanshu" trigger delay={0.1} />
         </span>
+        <div className="hidden sm:flex items-center gap-1 text-sm font-semibold text-white">
+          {[["About","about"],["Highlights","skills"],["Posts","projects"],["Messenger","contact"]].map(([l,id]) => (
+            <button key={id} type="button" onClick={() => go(id)} className="px-3 py-1.5 rounded-full hover:bg-white/15 cursor-pointer">{l}</button>
+          ))}
+        </div>
         <div className="flex items-center gap-2">
           <button onClick={openGame} className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-white">🎮</button>
           <button onClick={switchCompany} className="text-xs font-bold bg-white/15 text-white rounded-full px-3 py-2">↺ Switch</button>
@@ -132,6 +137,21 @@ export function MetaSite() {
             </a>
           ))}
         </div>
+
+        {/* COMPOSER — "What's on your mind?" doubles as quick navigation */}
+        <Reveal className="rounded-[22px] border p-4 mb-5" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+          <div className="flex items-center gap-3 mb-3">
+            <Avatar shape="circle" className="w-10 h-10 flex-none" />
+            <button type="button" onClick={() => go("contact")} className="flex-1 text-left text-sm rounded-full px-4 py-2.5 cursor-pointer" style={{ background:"var(--surface-2)", color:"var(--text-muted)" }}>
+              What&apos;s on your mind, visitor? Say hi…
+            </button>
+          </div>
+          <div className="flex items-center justify-around border-t pt-2 text-sm font-semibold" style={{ borderColor:"var(--border)" }}>
+            <button type="button" onClick={() => go("projects")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🖼️ Projects</button>
+            <button type="button" onClick={() => go("skills")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🏅 Highlights</button>
+            <button type="button" onClick={openGame} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🎮 Play</button>
+          </div>
+        </Reveal>
 
         {/* PINNED ABOUT POST */}
         <Reveal className="rounded-[22px] border p-5 mb-5" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>

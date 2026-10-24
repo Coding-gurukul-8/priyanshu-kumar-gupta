@@ -65,7 +65,7 @@ export function AmazonSite() {
             )}
           </div>
           <div className="hidden sm:flex items-center gap-6 text-sm font-semibold text-white/85">
-            {["About","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
+            {["About","Skills","Projects","Experience","Contact"].filter(l => l !== "Experience" || showExperience).map(l => (
               <a key={l} href={`#${l.toLowerCase()}`} onClick={(e) => { e.preventDefault(); go(l.toLowerCase()); }} className="hover:text-white transition-colors">{l}</a>
             ))}
           </div>
@@ -112,6 +112,11 @@ export function AmazonSite() {
         </div>
       </nav>
 
+      {/* DELIVERY PROMISE STRIP */}
+      <div className="text-center text-xs sm:text-sm font-semibold py-2 px-4" style={{ background:"var(--accent-3)", color:"#fff", borderTop:"1px solid rgba(255,255,255,.12)" }}>
+        <span style={{ color:"var(--accent)" }}>✓prime</span> &nbsp;FREE same-day delivery on one portfolio · order before midnight, hired by morning
+      </div>
+
       {/* PRODUCT PAGE hero */}
       <header id="about" className="max-w-6xl mx-auto px-6 py-12 grid md:grid-cols-[0.9fr_1.1fr] gap-10">
         <Reveal>
@@ -137,16 +142,18 @@ export function AmazonSite() {
         </Reveal>
       </header>
 
-      {/* SKILLS as tag cloud */}
+      {/* SHOP BY CATEGORY — skills as a department mosaic */}
       <section className="max-w-6xl mx-auto px-6 py-8">
         <Reveal>
-          <h2 className="font-display font-bold text-xl mb-4">Frequently built together</h2>
-          <div className="flex flex-wrap gap-3">
-            {skills.flatMap(s => s.tags).map((t,i) => (
-              <motion.span key={t+i} className="text-xs font-bold px-3 py-1.5 rounded-full border" style={{ borderColor:"var(--border)", background:"var(--surface)" }}
-                whileHover={{ scale:1.08, borderColor:"var(--accent)" }}>
-                {t}
-              </motion.span>
+          <h2 className="font-display font-bold text-xl mb-4">Shop by department</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {skills.slice(0, 8).map((s, i) => (
+              <motion.button key={s.id} type="button" onClick={() => go("skills")} whileHover={{ y: -4 }} className="text-left rounded-lg border p-4 cursor-pointer" style={{ borderColor:"var(--border)", background:"var(--surface)" }}>
+                <div className="h-16 rounded mb-3 flex items-center justify-center text-2xl font-extrabold" style={{ background: i % 2 ? "var(--accent-3)" : "var(--surface-2)", color: i % 2 ? "var(--accent)" : "var(--text)" }}>{s.title.charAt(0)}</div>
+                <h3 className="font-bold text-sm mb-1 leading-tight">{s.title}</h3>
+                <p className="text-xs" style={{ color:"var(--text-muted)" }}>{s.tags.slice(0, 3).join(" · ")}</p>
+                <span className="text-xs font-semibold mt-2 inline-block" style={{ color:"var(--accent)" }}>See more →</span>
+              </motion.button>
             ))}
           </div>
         </Reveal>
@@ -211,12 +218,13 @@ export function AmazonSite() {
       )}
 
       <section className="max-w-6xl mx-auto px-6 py-10">
-        <Reveal className="rounded-lg border p-8 flex flex-wrap items-center justify-between gap-6" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
-          <div>
-            <h2 className="font-display font-bold text-xl mb-1">Customers who viewed this also played</h2>
-            <p style={{ color:"var(--text-muted)" }}>A 20-second debugging reflex game.</p>
+        <Reveal className="rounded-lg overflow-hidden relative p-8 flex flex-wrap items-center justify-between gap-6" style={{ background:"linear-gradient(110deg,var(--accent-3) 55%,#37475a)", color:"#fff" }}>
+          <motion.div aria-hidden className="absolute right-6 bottom-2 text-5xl select-none" animate={{ x: [0, -14, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}>🚐📦</motion.div>
+          <div className="relative">
+            <h2 className="font-display font-bold text-xl mb-1">Prime Dash — your delivery is on the way</h2>
+            <p className="text-white/70 max-w-md">Steer the van, grab parcels, dodge potholes. Three lives, one route.</p>
           </div>
-          <motion.button onClick={openGame} className="px-6 py-3 rounded-full font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>🎮 Play Bug Squash</motion.button>
+          <motion.button onClick={openGame} className="relative px-6 py-3 rounded-full font-bold mr-24 sm:mr-28" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>🎮 Play Prime Dash</motion.button>
         </Reveal>
       </section>
 

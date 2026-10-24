@@ -10,6 +10,7 @@ import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { TextScramble } from "@/components/shared/TextScramble";
 import { Project } from "@/lib/types";
+import { CountUp } from "@/components/shared/CountUp";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -72,6 +73,53 @@ function ApHero() {
   );
 }
 
+/* Scroll-lit paragraph: each word brightens as the paragraph crosses the screen */
+function LitWord({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
+  const o = useTransform(p, [i / n * 0.7, (i + 1) / n * 0.7 + 0.05], [0.18, 1]);
+  return <motion.span style={{ opacity: o }}>{w} </motion.span>;
+}
+function ApLitAbout() {
+  const { data: { profile } } = usePortfolioData();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
+  const words = profile.bio.replace(/\s+/g, " ").trim().split(" ");
+  return (
+    <div ref={ref} className="px-6 py-32 max-w-3xl mx-auto">
+      <p className="text-[#2997ff] text-sm font-semibold mb-4 text-center">About</p>
+      <p className="font-semibold leading-tight text-center" style={{ fontSize: "clamp(1.6rem,4.2vw,2.8rem)" }}>
+        {words.map((w, i) => <LitWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}
+      </p>
+    </div>
+  );
+}
+
+/* Bento grid of numbers, like a product "At a glance" page */
+function ApBento() {
+  const { data: { stats, profile, settings } } = usePortfolioData();
+  if (!settings.sections.stats || stats.length === 0) return null;
+  const [lead, ...rest] = stats;
+  return (
+    <section className="px-6 pb-24 max-w-5xl mx-auto">
+      <Reveal className="text-center mb-8"><h2 className="font-semibold text-3xl">At a glance.</h2></Reveal>
+      <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[150px] gap-4">
+        <TiltCard className="col-span-2 row-span-2 rounded-[28px] p-8 flex flex-col justify-end border border-white/10" style={{ background: "radial-gradient(circle at 20% 15%,#1d3a66,#0a0a0c 70%)" }}>
+          <CountUp value={lead.value} className="font-semibold leading-none" style={{ fontSize: "clamp(3.5rem,9vw,6rem)" }} />
+          <p className="text-white/60 mt-2">{lead.label}</p>
+        </TiltCard>
+        {rest.slice(0, 3).map((st, i) => (
+          <TiltCard key={i} className="rounded-[28px] p-5 flex flex-col justify-end border border-white/10 bg-[#111113]">
+            <CountUp value={st.value} className="font-semibold text-4xl leading-none" />
+            <p className="text-white/50 text-sm mt-1">{st.label}</p>
+          </TiltCard>
+        ))}
+        <div className="rounded-[28px] p-5 flex items-end border border-white/10" style={{ background: "linear-gradient(135deg,#2997ff22,#000)" }}>
+          <p className="text-white/70 text-sm">{profile.status} · {profile.location}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ApParallaxProject({ p, i }: { p: Project; i: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end","end start"] });
@@ -92,7 +140,7 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
 }
 
 export function AppleSite() {
-  const { switchCompany, openGame, go } = useApp();
+  const { switchCompany, openGame } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
 
@@ -101,13 +149,8 @@ export function AppleSite() {
       <ApNav />
       <ApHero />
 
-      <section id="about" className="px-6 py-24 text-center max-w-2xl mx-auto">
-        <Reveal>
-          <p className="text-[#2997ff] text-sm font-semibold mb-3">About</p>
-          <p className="text-white/80 leading-relaxed mb-4" style={{ fontSize:"clamp(1.1rem,2.4vw,1.5rem)" }}>{profile.bio}</p>
-          <p className="text-white/50">{profile.bioSecondary}</p>
-        </Reveal>
-      </section>
+      <div id="about"><ApLitAbout /></div>
+      <ApBento />
 
       <section id="skills" className="px-6 pb-10">
         <Reveal className="text-center mb-6">
@@ -158,8 +201,8 @@ export function AppleSite() {
 
       <section className="px-6 py-16 text-center">
         <Reveal>
-          <h2 className="font-semibold text-2xl mb-3">Think you can out-debug me?</h2>
-          <p className="text-white/60 mb-6 max-w-sm mx-auto">A 20-second reflex game, built because a portfolio should let you play.</p>
+          <h2 className="font-semibold text-2xl mb-3">Take a break.</h2>
+          <p className="text-white/60 mb-6 max-w-sm mx-auto">Wozniak’s Breakout, rebuilt in monochrome — because a portfolio should let you play.</p>
           <motion.button onClick={openGame} className="bg-white text-black font-medium px-7 py-3 rounded-full" whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}>🎮 Play Breakout</motion.button>
         </Reveal>
       </section>

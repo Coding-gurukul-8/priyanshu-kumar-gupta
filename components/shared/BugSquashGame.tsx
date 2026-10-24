@@ -33,6 +33,7 @@ export function BugSquashGame() {
     if (tickInterval.current) clearInterval(tickInterval.current);
   }, []);
 
+  const spawnRef = useRef<() => void>(() => {});
   const spawn = useCallback(() => {
     if (!runningRef.current) return;
     const field = fieldRef.current;
@@ -51,8 +52,9 @@ export function BugSquashGame() {
         setTargets((t) => t.filter((tg) => tg.id !== id));
       }, 1300);
     }
-    spawnTimeout.current = setTimeout(spawn, 480 + Math.random() * 320);
+    spawnTimeout.current = setTimeout(() => spawnRef.current(), 480 + Math.random() * 320);
   }, []);
+  useEffect(() => { spawnRef.current = spawn; }, [spawn]);
 
   const start = useCallback(() => {
     clearTimers();
@@ -102,7 +104,8 @@ export function BugSquashGame() {
     if (!gameOpen) {
       clearTimers();
       runningRef.current = false;
-      setRunning(false);
+      const t = setTimeout(() => setRunning(false), 0);
+      return () => { clearTimeout(t); clearTimers(); };
     }
     return () => clearTimers();
   }, [gameOpen, clearTimers]);

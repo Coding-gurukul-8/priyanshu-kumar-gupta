@@ -1,0 +1,97 @@
+"use client";
+
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { useApp } from "@/lib/AppContext";
+import { usePortfolioData } from "@/lib/PortfolioDataContext";
+import { SitePage } from "@/lib/types";
+import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
+import { CountUp } from "@/components/shared/CountUp";
+import { MailForm, ok, projectLink, stripName, useSocials, useTechGroups } from "./common";
+
+const BLUE = "#2997ff";
+const TABS: { label: string; page: SitePage }[] = [{ label: "Overview", page: "about" }, { label: "Tech Specs", page: "skills" }, { label: "Store", page: "projects" }, { label: "Support", page: "contact" }];
+const big = { fontSize: "clamp(2.4rem,7vw,5rem)", letterSpacing: "-0.03em", lineHeight: 1.05, fontWeight: 700 } as const;
+
+function Overview() {
+  const { data: { profile, education, stats, settings } } = usePortfolioData();
+  return (
+    <>
+      <section className="text-center px-6 pt-24 pb-20"><p className="text-lg font-semibold mb-2" style={{ color: "#f56300" }}>Meet</p>
+        <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} style={big}>{profile.fullName}.</motion.h1>
+        <p className="mt-4 text-xl text-white/70 max-w-xl mx-auto">{profile.role}</p>
+        <Avatar shape="rounded" className="mx-auto mt-12 w-64 aspect-[4/5]" /></section>
+      {profile.bio.split("\n").map((l, i) => <motion.section key={i} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} className="text-center px-6 py-24 border-t border-white/10"><p className="mx-auto max-w-3xl" style={{ fontSize: "clamp(1.5rem,4vw,2.6rem)", fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.2 }}>{l}</p></motion.section>)}
+      {settings.sections.stats && <section className="px-6 py-20 border-t border-white/10 bg-[#111]"><div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-10 text-center">{stats.map((s, i) => <div key={i}><p style={{ ...big, fontSize: "clamp(2.6rem,6vw,4.4rem)" }}><CountUp value={s.value} /></p><p className="text-sm text-white/55 mt-1">{s.label}</p></div>)}</div></section>}
+      <section className="px-6 py-24 border-t border-white/10 max-w-4xl mx-auto"><h2 className="text-3xl font-bold mb-8">Education</h2>{education.map((e, i) => <div key={i} className="grid sm:grid-cols-[160px_1fr] gap-2 sm:gap-8 py-5 border-t border-white/10"><p className="text-white/50">{e.dates}</p><div><p className="text-xl font-semibold">{e.degree}</p><p className="text-white/60">{e.school}{e.grade ? ` · ${e.grade}` : ""}</p></div></div>)}</section>
+    </>
+  );
+}
+
+function Specs() {
+  const { data: { skills } } = usePortfolioData();
+  const groups = useTechGroups();
+  return (
+    <div className="max-w-5xl mx-auto px-6 py-20">
+      <h1 style={big} className="mb-3">Tech Specs.</h1><p className="text-xl text-white/60 mb-14">Everything under the hood.</p>
+      <div className="grid md:grid-cols-3 gap-5 mb-20">{skills.map((s) => <div key={s.id} className="rounded-3xl p-7 bg-[#1d1d1f]"><h2 className="text-2xl font-bold mb-2">{s.title}</h2><p className="text-white/60 text-sm">{s.description}</p></div>)}</div>
+      {groups.map(([cat, items]) => (
+        <section key={cat} className="grid md:grid-cols-[220px_1fr] gap-4 md:gap-10 py-8 border-t border-white/15"><h2 className="text-xl font-bold">{cat}</h2>
+          <dl>{items.map((t) => <div key={t.name} className="grid grid-cols-[1fr_auto] gap-4 items-center py-2.5 border-b border-white/10 last:border-0"><dt className="text-white/85">{t.name}<div className="h-[3px] bg-white/10 rounded mt-2"><motion.div className="h-full rounded bg-white" initial={{ width: 0 }} whileInView={{ width: `${t.level}%` }} viewport={{ once: true }} transition={{ duration: 1.1 }} /></div></dt><dd className="text-white/55 text-sm">{t.level}%</dd></div>)}</dl></section>
+      ))}
+    </div>
+  );
+}
+
+function Store() {
+  const { data: { projects } } = usePortfolioData();
+  const [i, setI] = useState(0);
+  const p = projects[i];
+  if (!p) return null;
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-16">
+      <h1 style={big} className="mb-2">Store.</h1><p className="text-xl text-white/60 mb-8">The best way to see what I&apos;ve built.</p>
+      <div className="flex gap-2 mb-8 overflow-x-auto">{projects.map((x, k) => <button key={x.id} type="button" onClick={() => setI(k)} className="px-5 py-2 rounded-full text-sm font-semibold cursor-pointer whitespace-nowrap" style={k === i ? { background: "#fff", color: "#000" } : { background: "#1d1d1f", color: "#bbb" }}>{stripName(x.title).split("—")[0]}</button>)}</div>
+      <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid lg:grid-cols-2 gap-10 rounded-[2rem] bg-[#1d1d1f] overflow-hidden">
+        <ProjectThumb title={stripName(p.title)} image={p.image} className="min-h-[320px]" />
+        <div className="p-8 lg:py-12 lg:pr-12"><p className="text-sm font-semibold" style={{ color: "#f56300" }}>{p.status}</p><h2 className="text-3xl font-bold mb-3">{stripName(p.title)}</h2><p className="text-white/65 mb-5">{p.description}</p>
+          <ul className="space-y-2 text-sm text-white/75 mb-6">{(p.highlights ?? []).map((h, k) => <li key={k} className="flex gap-3"><span style={{ color: BLUE }}>✓</span>{h}</li>)}</ul>
+          <div className="flex items-center gap-4"><a href={projectLink(p)} target="_blank" rel="noreferrer" className="px-7 py-3 rounded-full font-medium text-white" style={{ background: "#0071e3" }}>{ok(p.demo) ? "Try it live" : "View source"}</a>{ok(p.github) && <a href={p.github} target="_blank" rel="noreferrer" style={{ color: BLUE }}>Source code ›</a>}</div></div>
+      </motion.div>
+    </div>
+  );
+}
+
+function Support() {
+  const { data: { profile } } = usePortfolioData();
+  const socials = useSocials();
+  return (
+    <div className="max-w-4xl mx-auto px-6 py-20">
+      <h1 style={big} className="mb-2">Support.</h1><p className="text-xl text-white/60 mb-12">Get in touch — {profile.availability.toLowerCase()}.</p>
+      <div className="grid sm:grid-cols-3 gap-4 mb-14">{[["✉", "Email", `mailto:${profile.email}`, profile.email], ...(ok(profile.phone) ? [["☎", "Call", `tel:${profile.phone}`, profile.phone]] : []), ...(socials[0] ? [["⌥", socials[0][0], socials[0][1], "Open profile"]] : [])].map(([ic, t, h, s]) => <a key={t} href={h} className="rounded-3xl bg-[#1d1d1f] p-6 hover:bg-[#2a2a2c] transition-colors"><p className="text-3xl mb-3">{ic}</p><p className="font-bold">{t}</p><p className="text-sm text-white/55 truncate">{s}</p></a>)}</div>
+      <div className="grid md:grid-cols-2 gap-10"><div><h2 className="text-3xl font-bold mb-3">Send a message.</h2><p className="text-white/60">{profile.bioSecondary ? profile.tagline : "Open to internships and collaborations."}</p><div className="flex flex-wrap gap-3 mt-6">{socials.map(([l, h]) => <a key={l} href={h} target="_blank" rel="noreferrer" style={{ color: BLUE }}>{l} ›</a>)}</div></div>
+        <MailForm inputClass="w-full rounded-xl bg-[#1d1d1f] px-4 py-3 text-sm outline-none" btnClass="px-8 py-3 rounded-full text-white font-medium cursor-pointer" btnStyle={{ background: "#0071e3" }} /></div>
+    </div>
+  );
+}
+
+export function ApplePages() {
+  const { page, openPage, switchCompany, openGame } = useApp();
+  const { data: { profile } } = usePortfolioData();
+  return (
+    <div className="min-h-screen bg-black text-white">
+      <nav className="sticky top-0 z-[200] backdrop-blur-xl border-b border-white/10" style={{ background: "rgba(0,0,0,.72)" }}>
+        <div className="max-w-5xl mx-auto px-5 min-h-12 py-1.5 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 sm:gap-6 text-xs">
+          <button type="button" onClick={() => openPage("home")} className="text-base cursor-pointer" aria-label="Home">⌂</button>
+          <span className="font-semibold text-sm hidden sm:block">{profile.firstName}</span>
+          <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 flex justify-center gap-5 sm:gap-8 overflow-x-auto pb-1 sm:pb-0">{TABS.map((t) => <button key={t.label} type="button" onClick={() => openPage(t.page)} className="cursor-pointer whitespace-nowrap" style={{ color: page === t.page ? "#fff" : "rgba(255,255,255,.65)", fontWeight: page === t.page ? 600 : 400 }}>{t.label}</button>)}</div>
+          <button type="button" onClick={openGame} aria-label="Play" className="ml-auto sm:ml-0">🎮</button>
+          <button type="button" onClick={switchCompany} className="font-semibold border border-white/40 rounded-full px-3 py-1.5 cursor-pointer">↺ Switch</button>
+        </div>
+      </nav>
+      <motion.div key={page} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
+        {page === "about" && <Overview />}{page === "skills" && <Specs />}{page === "projects" && <Store />}{page === "contact" && <Support />}
+      </motion.div>
+    </div>
+  );
+}
