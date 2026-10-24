@@ -11,7 +11,7 @@ import { MailForm, ok, projectLink, stripName, useSocials, useTechGroups } from 
 import { DetailLink } from "@/components/shared/DetailModal";
 import { SocialIcon, SocialLabel } from "@/components/shared/SocialIcon";
 import { ThemeGallery } from "@/components/shared/ThemeGallery";
-import { AppleBackdrop, AppleLightFall, LitHeading, LitLayer, LitWords, ParallaxFrame, Rise, RiseMotion, WordReveal } from "@/components/shared/AppleMotion";
+import { AppleBackdrop, AppleLightFall, glassLight, LitHeading, LitLayer, LitWords, ParallaxFrame, Rise, RiseMotion, WordReveal } from "@/components/shared/AppleMotion";
 
 const BLUE = "#2997ff";
 const TABS: { label: string; page: SitePage }[] = [{ label: "Overview", page: "about" }, { label: "Tech Specs", page: "skills" }, { label: "Store", page: "projects" }, { label: "Support", page: "contact" }];
@@ -83,7 +83,7 @@ export function ApplePages() {
   const { page, openPage, switchCompany, openGame } = useApp();
   const { data: { profile } } = usePortfolioData();
   return (
-    <div className="relative z-[1] min-h-screen text-white">
+    <div className="relative z-[1] min-h-screen text-white" onPointerMove={glassLight}>
       <AppleBackdrop /><AppleLightFall />
       <nav className="sticky top-0 z-[200] backdrop-blur-xl border-b border-white/10" style={{ background: "rgba(0,0,0,.72)" }}>
         <div className="max-w-5xl mx-auto px-5 min-h-12 py-1.5 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-1 sm:gap-6 text-xs">

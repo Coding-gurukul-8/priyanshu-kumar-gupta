@@ -4,8 +4,8 @@
    scale-in tiles. Everything falls back to plain static markup when the visitor
    prefers reduced motion. */
 
-import { ReactNode, useEffect, useRef, useState } from "react";
-import { motion, motionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { motion, motionValue, MotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { useThemePhotos } from "@/lib/useThemePhotos";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -239,6 +239,47 @@ export function AppleLightFall() {
     while a soft pool of light circles and slides down the page as you scroll. Optional background photos
     (from /edit → Photos → Apple → "Page background") fade in under it, only where the page would otherwise be black.
     Sits behind the content (z-index 0), never blocks clicks, and is static for reduced motion. */
+/* chapter colours: [core, edge] of the radial pool, and where in the page (0..1) each one is at full strength */
+const CHAPTERS: { at: number; core: string; edge: string }[] = [
+  { at: 0.04, core: "rgba(150,190,255,.20)", edge: "rgba(80,145,255,.11)" },   // hero: Apple blue
+  { at: 0.26, core: "rgba(190,140,255,.21)", edge: "rgba(140,90,255,.11)" },   // skills: violet
+  { at: 0.46, core: "rgba(110,230,215,.17)", edge: "rgba(40,190,200,.09)" },   // projects: teal
+  { at: 0.70, core: "rgba(255,190,110,.17)", edge: "rgba(255,140,60,.09)" },   // experience: amber
+  { at: 0.94, core: "rgba(255,130,190,.19)", edge: "rgba(255,70,140,.10)" },   // contact: rose
+];
+/** Lite mode: phones (coarse pointer), machines with 4 or fewer cores or little memory. `?lite=1` / `?lite=0` forces it on / off.
+    Lite keeps every feature but drops the costliest paint: the multi-colour spotlight becomes a single colour, the island loses its blur. */
+const noSub = () => () => {};
+function liteNow(): boolean {
+  const q = new URLSearchParams(window.location.search).get("lite");
+  if (q === "1" || q === "0") return q === "1";
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+export function useLite() {
+  return useSyncExternalStore(noSub, liteNow, () => false);
+}
+
+function ChapterPool({ i, c, progress, still }: { i: number; c: { at: number; core: string; edge: string }; progress: MotionValue<number>; still?: boolean }) {
+  const w = 0.24, first = i === 0, last = i === CHAPTERS.length - 1;
+  /* scroll-linked keyframes must span 0..1 */
+  const xs = [0, Math.max(0, c.at - w), c.at, Math.min(1, c.at + w), 1];
+  const ys = still ? [1, 1, 1, 1, 1] : [first ? 1 : 0, first ? 1 : 0, 1, last ? 1 : 0, last ? 1 : 0];
+  const opacity = useTransform(progress, xs, ys);
+  return <motion.div style={{ opacity, position: "absolute", left: "11vmin", top: 0, width: "50vmax", height: "50vmax", transform: "translate(-50%,-50%)", willChange: "opacity",
+    background: `radial-gradient(closest-side, ${c.core}, ${c.edge} 32%, rgba(70,140,255,.03) 64%, rgba(70,140,255,0))` }} />;
+}
+
+/** Pointer-follow light for glass tiles (mouse only): sets --mx/--my on the tile under the cursor; CSS draws the glow. */
+export function glassLight(e: React.PointerEvent) {
+  if (e.pointerType !== "mouse") return;
+  const t = (e.target as HTMLElement).closest?.(".ap-glass") as HTMLElement | null;
+  if (!t) return;
+  const r = t.getBoundingClientRect();
+  t.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
+  t.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+}
+
 export function AppleBackdrop() {
   const { backgrounds } = useThemePhotos();
   const { scrollYProgress } = useScroll();
@@ -251,6 +292,7 @@ export function AppleBackdrop() {
   const py = useTransform(fy, (v: number) => `${v * 100}vh`);
   const [bi, setBi] = useState(0);
   const calm = !!useReducedMotion();
+  const lite = useLite();
   useEffect(() => {
     if (calm || backgrounds.length < 2) return;
     const t = window.setInterval(() => setBi((n) => n + 1), 9000);
@@ -274,11 +316,12 @@ export function AppleBackdrop() {
             WebkitMaskImage: "radial-gradient(circle at 0 0, #000 10%, transparent 60%)", maskImage: "radial-gradient(circle at 0 0, #000 10%, transparent 60%)" }} />
         </div>
       </div>
-      {/* the main pool of light: follows the scroll path above and circles slowly around it */}
+      {/* the main pool of light: follows the scroll path above and circles slowly around it.
+          It is painted in five colours (blue → violet → teal → amber → rose) that cross-fade by opacity as you move through the
+          page, so every chapter of the site has its own mood. Opacity only, so it stays on the GPU. */}
       <motion.div style={{ x: px, y: py, position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
         <div className="ap-orbit" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, willChange: "transform", animationDuration: "28s" }}>
-          <div style={{ position: "absolute", left: "11vmin", top: 0, width: "64vmax", height: "64vmax", transform: "translate(-50%,-50%)",
-            background: "radial-gradient(closest-side, rgba(150,190,255,.20), rgba(80,145,255,.11) 32%, rgba(70,140,255,.04) 64%, rgba(70,140,255,0))" }} />
+          {(lite ? CHAPTERS.slice(0, 1) : CHAPTERS).map((c, i) => <ChapterPool key={i} i={i} c={c} progress={scrollYProgress} still={lite} />)}
         </div>
         <div className="ap-orbit" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, animationDirection: "reverse", animationDuration: "44s" }}>
           <div style={{ position: "absolute", left: "-20vmin", top: 0, width: "48vmax", height: "48vmax", transform: "translate(-50%,-50%)",

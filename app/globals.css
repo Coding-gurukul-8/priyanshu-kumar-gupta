@@ -304,3 +304,12 @@ a.ap-glass:hover, .ap-glass.ap-hover:hover { background-color: rgba(255,255,255,
 .ap-glass { transition: transform .45s cubic-bezier(.22,1,.36,1), background-color .3s; }
 a.ap-glass:hover, .ap-glass.ap-hover:hover { transform: translateZ(0) scale(1.02); }
 @media (prefers-reduced-motion: reduce) { a.ap-glass:hover, .ap-glass.ap-hover:hover { transform: translateZ(0); } }
+
+/* pointer-follow light on glass tiles (mouse only; --mx/--my are set by glassLight). Drawn on a pseudo-element so no layout or blur cost. */
+@media (hover: hover) and (pointer: fine) {
+  .ap-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.16), rgba(160,200,255,.06) 45%, transparent 70%); }
+  .ap-glass:hover::after { opacity: 1; }
+  .ap-glass:hover { border-color: rgba(255,255,255,.28); }
+}
+@media (prefers-reduced-motion: reduce) { .ap-glass::after { display: none; } }

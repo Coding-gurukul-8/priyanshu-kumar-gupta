@@ -166,3 +166,24 @@ Verified: `tsc`, `eslint`, `next build` pass; Apple seen at 390px and 1280px; sc
 - Stat-tile pictures already existed (upload via /edit); nothing changed there.
 - Perf, home page, same conditions: v39 ≈ 18.6 ms mean frame, v41 ≈ 20.7 ms (page is also longer). Measure with nothing else running: a second dev server on the machine inflated results by ~40%.
 - Not done yet: hero name gradient (TextScramble children + background-clip is risky), pinned section for Experience, more Apple pages.
+
+## v42 — Apple: pinned Experience timeline, hero gradient, scroll-progress line (build-verified)
+Verified: `tsc`, `eslint`, `next build` pass; Apple seen at 390px and 1280px (pinned experience tested with experience switched on via the draft `{"settings":{"sections":{"experience":true}}}` in localStorage key `portfolio_v3_draft`).
+- **Pinned Experience timeline** (`ApPinnedExperience` / `ApExpItem`): when the Experience section is on, has 2+ entries and motion is allowed, it replaces the plain list with a pinned stage (up to 5 entries): ghost number, dates/location/type, gradient role title, description, up to 3 bullets, tech chips, and a progress rail. Reduced motion or a single entry keeps the normal list. Experience is OFF by default (placeholder entries): enable it in /edit → Sections.
+- **Hero name gradient**: `.ap-grad` on the hero h1 (safe: TextScramble renders a plain text node).
+- **Scroll-progress line** (`ApProgress`): 2px blue→purple line along the top edge, transform only, off for reduced motion.
+- **Bug fix (v41 bug)**: invisible pinned layers could intercept clicks on the visible layer's "Learn more" link; hidden layers now get `pointer-events: none`.
+- Hero buttons sit above the dark-grey overlay (z 41) so "View work" stays white.
+- `curve()` (0..1 keyframe helper) is now module-level and shared by both pinned sections.
+- Perf, home page, same session with several servers running (so absolute numbers are inflated): v39 ≈ 24.7 ms mean frame, v41 ≈ 28.5, v42 ≈ 30.6. v42 is ~7% above v41 and clearly slower than v39 on the home page. A dedicated performance pass (P11) is worth doing: candidates are the mask on blocks in the top band, word-lighting writes, the two pinned stages and the full-screen overlay.
+- Not done yet: pinned/sticky behaviour on the Apple Overview/Tech Specs/Store/Support pages, other themes.
+
+## v43 — Apple: Dynamic-Island nav, chapter colours, pointer light, scroll marquee (build-verified)
+Verified: `tsc`, `eslint`, `next build` pass; Apple seen at 390px and 1280px (screenshots of hero, island collapsed/open, marquee, colour chapters, pinned sections, mobile).
+- **Dynamic-Island nav** (`ApNav`): the full-width bar is replaced by a floating pill. Collapsed it shows the current chapter (Home / About / Skills / Projects / Experience / Contact) with a live scroll-progress ring; on hover, focus or tap it morphs open into the link list with a sliding highlight. Scroll-spy is rAF-throttled and uses getBoundingClientRect (an IntersectionObserver went stale across the marquee/pinned gaps). Name top-left, 🎮 and ↺ Switch top-right.
+- **Chapter colour wash** (`CHAPTERS`, `ChapterPool` in AppleMotion.tsx): the main spotlight cross-fades blue → violet → teal → amber → rose by scroll position (opacity only).
+- **Pointer-follow light** on every `.ap-glass` tile (mouse only): `glassLight` sets --mx/--my, CSS `.ap-glass::after` draws the glow, plus a brighter border on hover. Wired on the Apple home and the four detail pages.
+- **Scroll marquee** (`ApMarquee`) between Skills and the pinned showcase: giant gradient row (skill titles) and outlined row (role) sliding in opposite directions with scroll; built from the visitor's data; static for reduced motion.
+- **Lite mode** (`useLite`): automatic on phones (coarse pointer), <=4 cores or <=4 GB memory; `?lite=1` / `?lite=0` forces it. Lite = one static spotlight colour and a solid (no blur) island. All features stay.
+- Hero content nudged up (`pb-[14vh]`) so "View work" sits above where the dark-grey fade starts. (A z-index fix attempted in v42 never worked: the sticky hero is its own stacking layer.) The top progress line from v42 was removed; the island ring replaces it.
+- **Performance, honestly**: Apple home, CPU 4x throttled, software-rendered headless Chrome, mean frame time: v39 ≈ 21-24 ms; v43 ≈ 34-36 ms full, ≈ 31 ms lite. Bisect (one run each, noisy): colour pools ≈ 5 ms, hero stacking ≈ 4 ms (reverted), top progress line ≈ 5 ms (removed), island ≈ 2 ms, marquee ≈ 0, island blur ≈ 0. The remaining gap is spread across many small things from v39 → v43; guessing is no longer productive, so the next step is a real CPU profile (Chrome tracing / performance.measure) on a real phone or at least with GPU raster, not more CSS toggling.
