@@ -291,10 +291,13 @@ a.ap-glass:hover, .ap-glass.ap-hover:hover { background-color: rgba(255,255,255,
 @keyframes ap-fade { from { opacity: 0; } to { opacity: .42; } }
 
 /* Heading glint: only where background-clip:text works, otherwise the heading stays plain white and visible */
-.ap-glint { color: #fff; }
+.ap-glint, .ap-grad { color: #fff; }
+/* gradient headline: white fading to cool steel grey, with a blue glint that travels across .ap-glint headings on scroll.
+   Guarded so text can never turn invisible where background-clip:text is unsupported. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .ap-glint { color: transparent; -webkit-background-clip: text; background-clip: text; background-size: 260% 100%;
-    background-image: linear-gradient(100deg,#fff 0%,#fff 38%,#8ec9ff 48%,#fff 56%,#fff 100%); }
+  .ap-glint { color: transparent; -webkit-background-clip: text; background-clip: text; background-size: 260% 100%, 100% 100%;
+    background-image: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 38%, rgba(142,201,255,.95) 48%, rgba(255,255,255,0) 56%, rgba(255,255,255,0) 100%), linear-gradient(180deg,#fff 35%,#9fb0c6 100%); }
+  .ap-grad { color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(180deg,#fff 35%,#9fb0c6 100%); }
 }
 
 /* Apple bento hover: tiles lift and grow slightly, like apple.com */

@@ -157,3 +157,12 @@ See `HANDOFF_PROMPT.md` for the prompt to continue from here.
 - `LitHeading` scales 0.92 → 1 as it rises; home project images grow into place; Overview/Tech Specs/Store/Support nav has a sliding pill (`layoutId="ap-seg"`).
 - Perf finding: overlay, headline scale and image scale are cheap; per-letter spans + per-frame masks were the cost.
 - Not done yet: pinned/sticky product sections, gradient headline text, tile pictures on glass stat tiles. Glass tiles themselves are not masked (they pass under the top bar like apple.com tiles).
+
+## v41 — Apple: pinned product showcase + gradient headlines (build-verified)
+Verified: `tsc`, `eslint`, `next build` pass; Apple seen at 390px and 1280px; scroll frame times measured (CPU 4x throttle) against pristine v39.
+- **Pinned "In focus" showcase** (AppleSite.tsx `ApPinned` / `ApPinnedItem`): a sticky full-screen stage between Skills and Projects. Up to 4 projects each get an equal slice of the scroll: the image grows .8 → 1, text rises in, then the next project takes over (no overlap, the outgoing one finishes first). Skipped for reduced motion and when there is only one project (the normal Projects list below carries the same content).
+- **Gotcha fixed:** scroll-linked framer animations need keyframes covering the whole 0..1 range, otherwise the browser fills the gap with the default value (earlier projects faded back in) and offsets outside 0..1 throw "Offsets must be monotonically non-decreasing". `curve()` clamps and pads every curve. Reuse it for any new scroll-linked animation.
+- **Gradient headline text:** `.ap-glint` (all LitHeading headings) is now white → steel grey (#9fb0c6) with the blue glint on top; `.ap-grad` is the static version (used on pinned project titles). Both are inside `@supports (background-clip: text)` so text can never go invisible.
+- Stat-tile pictures already existed (upload via /edit); nothing changed there.
+- Perf, home page, same conditions: v39 ≈ 18.6 ms mean frame, v41 ≈ 20.7 ms (page is also longer). Measure with nothing else running: a second dev server on the machine inflated results by ~40%.
+- Not done yet: hero name gradient (TextScramble children + background-clip is risky), pinned section for Experience, more Apple pages.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
+import { motion, MotionValue, useReducedMotion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
 import { useApp } from "@/lib/AppContext";
 import { ExtraSections, ExpDetail } from "@/components/shared/ExtraSections";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
@@ -139,6 +139,59 @@ function ApParallaxProject({ p, i }: { p: Project; i: number }) {
   );
 }
 
+/* Pinned product showcase, like an apple.com product page: the stage stays pinned while you scroll, and each project grows in
+   (scale .8 → 1), holds, then hands over to the next. Each project owns an equal slice of the scroll. Skipped for reduced
+   motion (the normal project list below carries the same content) and when there is only one project. */
+function ApPinnedItem({ p, i, n, progress }: { p: Project; i: number; n: number; progress: MotionValue<number> }) {
+  const seg = 1 / n, a = i * seg, b = (i + 1) * seg;
+  const first = i === 0, last = i === n - 1;
+  /* Scroll-linked animations need keyframes that cover the whole 0..1 range (anything missing is filled with the element's default
+     value, which made earlier projects fade back in). So every curve is clamped to 0..1 and padded to start at 0 and end at 1. */
+  const curve = (pts: [number, number][]): [number[], number[]] => {
+    const q = pts.map(([x, y]) => [Math.min(1, Math.max(0, x)), y] as [number, number]);
+    if (q[0][0] > 0) q.unshift([0, q[0][1]]);
+    if (q[q.length - 1][0] < 1) q.push([1, q[q.length - 1][1]]);
+    return [q.map((v) => v[0]), q.map((v) => v[1])];
+  };
+  const [oi, oo] = curve([[a - seg * 0.06, first ? 1 : 0], [a + seg * 0.16, 1], [b - seg * 0.22, 1], [b - seg * 0.06, last ? 1 : 0]]);
+  const [si, so] = curve([[a - seg * 0.06, first ? 1 : 0.8], [a + seg * 0.3, 1], [b, last ? 1 : 0.96]]);
+  const [yi, yo] = curve([[a - seg * 0.06, first ? 0 : 36], [a + seg * 0.16, 0], [b - seg * 0.22, 0], [b, last ? 0 : -24]]);
+  const opacity = useTransform(progress, oi, oo);
+  const scale = useTransform(progress, si, so);
+  const textY = useTransform(progress, yi, yo);
+  return (
+    <motion.div style={{ opacity }} className="absolute inset-0 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-14 px-6 pt-20 pb-10 max-w-5xl mx-auto">
+      <motion.div style={{ scale }} className="w-full md:w-1/2 max-w-md md:max-w-none rounded-3xl overflow-hidden shadow-[0_30px_80px_-30px_rgba(41,151,255,.45)]">
+        <ProjectThumb title={p.title} image={p.image} className="w-full aspect-[4/3]" />
+      </motion.div>
+      <motion.div style={{ y: textY }} className="w-full md:w-1/2 text-center md:text-left">
+        <p className="text-[#2997ff] text-sm font-semibold mb-2">{String(i + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}</p>
+        <h3 className="font-semibold leading-tight mb-3 ap-grad" style={{ fontSize: "clamp(1.7rem,4vw,2.8rem)" }}>{p.title}</h3>
+        <p className="text-white/65 mb-5 max-w-md mx-auto md:mx-0 line-clamp-4">{p.description}</p>
+        <DetailLink project={p.id} className="text-[#2997ff] font-medium">Learn more ›</DetailLink>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function ApPinned() {
+  const { data: { projects } } = usePortfolioData();
+  const calm = !!useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const list = projects.slice(0, 4);
+  const n = list.length;
+  if (calm || n < 2) return null;
+  return (
+    <section aria-label="Project showcase" ref={ref} style={{ height: `${n * 85 + 40}vh` }} className="relative">
+      <div className="sticky top-0 h-screen overflow-hidden">
+        <p className="absolute top-20 inset-x-0 text-center text-[#2997ff] text-sm font-semibold z-10">In focus</p>
+        {list.map((p, i) => <ApPinnedItem key={p.id} p={p} i={i} n={n} progress={scrollYProgress} />)}
+      </div>
+    </section>
+  );
+}
+
 export function AppleSite() {
   const { switchCompany, openGame } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
@@ -173,6 +226,8 @@ export function AppleSite() {
           ))}
         </div>
       </section>
+
+      <ApPinned />
 
       <section id="projects" className="px-6 py-10 max-w-4xl mx-auto">
         <Reveal className="text-center mb-6">
