@@ -313,3 +313,21 @@ a.ap-glass:hover, .ap-glass.ap-hover:hover { transform: translateZ(0) scale(1.02
   .ap-glass:hover { border-color: rgba(255,255,255,.28); }
 }
 @media (prefers-reduced-motion: reduce) { .ap-glass::after { display: none; } }
+
+/* ── Amazon theme: focus ring, selection, hover on cards, thin scrollbars (v46) ───────────── */
+[data-theme="amazon"] :focus-visible { outline: 2px solid #ff9900; outline-offset: 2px; border-radius: 4px; }
+[data-theme="amazon"] ::selection { background: #ff9900; color: #0f1111; }
+[data-theme="amazon"] .amz-card,
+[data-theme="amazon"] .amz-glow { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+[data-theme="amazon"] .amz-glow { transition-property: border-color, box-shadow; } /* the tilt card moves itself */
+@media (hover: hover) {
+  [data-theme="amazon"] .amz-card:hover { transform: translateY(-3px); border-color: rgba(255, 153, 0, .55) !important; box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 153, 0, .25); }
+  [data-theme="amazon"] .amz-glow:hover { border-color: rgba(255, 153, 0, .55) !important; box-shadow: 0 14px 28px -14px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 153, 0, .25); }
+}
+[data-theme="amazon"] button:active:not(:disabled) { transform: translateY(1px); }
+[data-theme="amazon"] .amz-rail { scrollbar-width: thin; scrollbar-color: #37475a transparent; }
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="amazon"] .amz-card,
+  [data-theme="amazon"] .amz-glow { transition: none; }
+  [data-theme="amazon"] .amz-card:hover { transform: none; }
+}

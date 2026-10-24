@@ -23,11 +23,11 @@ export function useTechGroups() {
 }
 
 /** Opens the visitor's own mail app — no server needed. */
-export function MailForm({ className = "", inputClass = "", btnClass = "", btnStyle, label = "Send message", multiline = true }: {
-  className?: string; inputClass?: string; btnClass?: string; btnStyle?: React.CSSProperties; label?: string; multiline?: boolean;
+export function MailForm({ className = "", inputClass = "", btnClass = "", btnStyle, label = "Send message", multiline = true, initialMessage = "" }: {
+  className?: string; inputClass?: string; btnClass?: string; btnStyle?: React.CSSProperties; label?: string; multiline?: boolean; initialMessage?: string;
 }) {
   const { data: { profile } } = usePortfolioData();
-  const [f, setF] = useState({ name: "", email: "", message: "" });
+  const [f, setF] = useState({ name: "", email: "", message: initialMessage });
   function submit(e: FormEvent) {
     e.preventDefault();
     const subject = encodeURIComponent(`Portfolio message from ${f.name || "a visitor"}`);
