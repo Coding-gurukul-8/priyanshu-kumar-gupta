@@ -19,6 +19,7 @@ import {
 } from "@/lib/portfolioStore";
 import { CompanyId, ExperienceItem, Skill, SectionToggles, Stat, TechItem, ThemePhotos } from "@/lib/types";
 import { tileKey, tileStoreKey } from "@/lib/useTileImages";
+import { ImageStudio } from "./ImageStudio";
 
 /* ── styles ─────────────────────────────────────────────────────────── */
 const C = { surface: "#13131f", border: "rgba(255,255,255,0.09)", muted: "#8b8fa8", accent: "#6366f1" };
@@ -96,6 +97,7 @@ function ImageField({ v, set, small = false }: { v: string | null | undefined; s
   const [err, setErr] = useState("");
   const [drag, setDrag] = useState(false);
   const [broken, setBroken] = useState<string | null>(null);
+  const [studio, setStudio] = useState(false);
 
   async function take(f?: File) {
     if (!f) return;
@@ -152,9 +154,11 @@ function ImageField({ v, set, small = false }: { v: string | null | undefined; s
           {err && <p style={{ fontSize: 11, color: "#f87171", marginTop: 4 }}>{err}</p>}
         </div>
 
+        {v && !linkBad && <button type="button" style={btn("ghost")} onClick={() => setStudio(true)} aria-label="Customize image" title="Crop, zoom, rotate, filters">🎨 Customize</button>}
         {v && <button type="button" style={btn("ghost")} onClick={() => { set(null); setBroken(null); setErr(""); }} aria-label="Remove image">✕</button>}
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
+      {studio && v && <ImageStudio src={v} maxSide={small ? 360 : 900} onClose={() => setStudio(false)} onApply={(d) => { set(d); setStudio(false); }} />}
     </div>
   );
 }
@@ -228,6 +232,107 @@ function ListEditor<T extends object>({
 /* ── page ───────────────────────────────────────────────────────────── */
 const THEME_LABELS: [CompanyId, string][] = [["netflix", "Netflix"], ["google", "Google"], ["apple", "Apple"], ["amazon", "Amazon"], ["meta", "Meta"], ["adobe", "Adobe"], ["classic", "Classic"]];
 
+type Place = "home" | "about" | "all" | "background";
+const PLACE_LABEL: Record<Place, string> = { all: "Home + About", home: "Home page", about: "About page", background: "Page background" };
+
+/** One theme's portrait and gallery: multi-upload, a thumbnail preview of every photo, and a place for each (or for a selection at once). */
+function ThemePhotosCard({ id, label, t, patch }: { id: CompanyId; label: string; t: ThemePhotos; patch: (next: ThemePhotos) => void }) {
+  const gallery = t.gallery ?? [];
+  const [sel, setSel] = useState<number[]>([]);
+  const [busy, setBusy] = useState(0);
+  const [msg, setMsg] = useState("");
+  const [drag, setDrag] = useState(false);
+  const [bulk, setBulk] = useState<Place>("all");
+  const [studioIdx, setStudioIdx] = useState<number | null>(null);
+  const multiRef = useRef<HTMLInputElement>(null);
+  const bgRef = useRef<HTMLInputElement>(null);
+  const places: Place[] = id === "apple" ? ["all", "home", "about", "background"] : ["all", "home", "about"];
+  const counts = (pl: Place) => gallery.filter((g) => (g.place ?? "all") === pl).length;
+
+  async function addMany(files: FileList | File[] | null, place: Place) {
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (!list.length) { setMsg("No image files found in that selection."); return; }
+    setMsg(""); setBusy(list.length);
+    const added: { src: string; place: Place }[] = [];
+    for (const f of list) {
+      try { added.push({ src: await fileToDataUrl(f, place === "background" ? 1600 : 900, place === "background" ? 0.74 : 0.82), place }); } catch { /* skip unreadable file */ }
+      setBusy((n) => n - 1);
+    }
+    setBusy(0);
+    if (added.length < list.length) setMsg(`${list.length - added.length} file(s) could not be read and were skipped.`);
+    patch({ ...t, gallery: [...gallery, ...added] });
+  }
+  const setAt = (i: number, p: Partial<{ src: string; caption: string; place: Place }>) => patch({ ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, ...p } : x)) });
+  const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= gallery.length) return; const g = [...gallery]; [g[i], g[j]] = [g[j], g[i]]; patch({ ...t, gallery: g }); setSel([]); };
+  const toggle = (i: number) => setSel((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
+  const kb = gallery.reduce((n, g) => n + (g.src.startsWith("data:") ? dataUrlKB(g.src) : 0), 0);
+
+  return (
+    <div style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, marginBottom: 14, background: C.surface }}>
+      <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>{label}</h3>
+      <Field label="Portrait for this theme"><ImageField v={t.main} set={(v) => patch({ ...t, main: v })} /></Field>
+
+      <span style={labelStyle}>Gallery photos · {gallery.length} {gallery.length ? `(${kb} KB)` : ""}</span>
+      <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); void addMany(e.dataTransfer.files, "all"); }}
+        style={{ border: `1px dashed ${drag ? "#e50914" : C.border}`, borderRadius: 10, padding: 14, marginBottom: 12, textAlign: "center", background: drag ? "rgba(229,9,20,.08)" : "transparent" }}>
+        <p style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>Drop several photos here, or choose many at once.</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+          <button type="button" onClick={() => multiRef.current?.click()} style={btn("primary")}>⬆ Upload multiple photos</button>
+          {id === "apple" && <button type="button" onClick={() => bgRef.current?.click()} style={btn("ghost")}>🌌 Upload page backgrounds</button>}
+        </div>
+        <input ref={multiRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void addMany(e.target.files, "all"); e.target.value = ""; }} />
+        <input ref={bgRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void addMany(e.target.files, "background"); e.target.value = ""; }} />
+        {busy > 0 && <p style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Resizing {busy} photo{busy > 1 ? "s" : ""}…</p>}
+        {msg && <p style={{ fontSize: 12, color: "#f87171", marginTop: 8 }}>{msg}</p>}
+      </div>
+
+      {gallery.length > 0 && (
+        <>
+          <p style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>
+            Preview — tick photos to move them together. On the site: {PLACE_LABEL.all} {counts("all")} · Home {counts("home")} · About {counts("about")}{id === "apple" ? ` · Background ${counts("background")}` : ""}.
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
+            <button type="button" style={btn("ghost")} onClick={() => setSel(sel.length === gallery.length ? [] : gallery.map((_, i) => i))}>{sel.length === gallery.length ? "Clear selection" : "Select all"}</button>
+            <select value={bulk} onChange={(e) => setBulk(e.target.value as Place)} style={{ ...inputStyle, width: 170 }}>{places.map((p) => <option key={p} value={p}>{PLACE_LABEL[p]}</option>)}</select>
+            <button type="button" disabled={!sel.length} style={{ ...btn("primary"), opacity: sel.length ? 1 : 0.4 }} onClick={() => { patch({ ...t, gallery: gallery.map((g, k) => (sel.includes(k) ? { ...g, place: bulk } : g)) }); setSel([]); }}>Move {sel.length || ""} selected</button>
+            <button type="button" disabled={!sel.length} style={{ ...btn("danger"), opacity: sel.length ? 1 : 0.4 }} onClick={() => { patch({ ...t, gallery: gallery.filter((_, k) => !sel.includes(k)) }); setSel([]); }}>Delete selected</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 10, marginBottom: 12 }}>
+            {gallery.map((g, i) => (
+              <div key={i} style={{ border: `1px solid ${sel.includes(i) ? "#e50914" : C.border}`, borderRadius: 10, padding: 8, background: "rgba(255,255,255,.02)" }}>
+                <div style={{ position: "relative" }}>
+                  {g.src ? (/* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={g.src} alt="" style={{ width: "100%", aspectRatio: g.place === "background" ? "16/9" : "4/3", objectFit: "cover", borderRadius: 8, display: "block" }} />
+                  ) : <div style={{ width: "100%", aspectRatio: "4/3", borderRadius: 8, border: `1px dashed ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 11 }}>No image yet</div>}
+                  <label style={{ position: "absolute", top: 6, left: 6, background: "rgba(0,0,0,.65)", borderRadius: 6, padding: "2px 6px", fontSize: 11, cursor: "pointer" }}>
+                    <input type="checkbox" checked={sel.includes(i)} onChange={() => toggle(i)} /> {i + 1}
+                  </label>
+                  <span style={{ position: "absolute", bottom: 6, left: 6, background: "rgba(0,0,0,.7)", borderRadius: 6, padding: "2px 6px", fontSize: 10 }}>{PLACE_LABEL[(g.place ?? "all") as Place]}</span>
+                </div>
+                <select value={g.place ?? "all"} onChange={(e) => setAt(i, { place: e.target.value as Place })} style={{ ...inputStyle, marginTop: 8 }}>{places.map((p) => <option key={p} value={p}>{PLACE_LABEL[p]}</option>)}</select>
+                <input key={`${i}:${g.caption ?? ""}`} defaultValue={g.caption ?? ""} placeholder="Caption (optional)" onBlur={(e) => setAt(i, { caption: e.target.value })} style={{ ...inputStyle, marginTop: 6 }} />
+                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                  <button type="button" style={btn("ghost")} onClick={() => move(i, -1)} aria-label="Move earlier">←</button>
+                  <button type="button" style={btn("ghost")} onClick={() => move(i, 1)} aria-label="Move later">→</button>
+                  {g.src && <button type="button" style={btn("ghost")} onClick={() => setStudioIdx(i)} aria-label={`Customize photo ${i + 1}`} title="Crop, zoom, rotate, filters">🎨</button>}
+                  <button type="button" style={{ ...btn("danger"), marginLeft: "auto" }} onClick={() => { patch({ ...t, gallery: gallery.filter((_, k) => k !== i) }); setSel([]); }}>Remove</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <button type="button" onClick={() => patch({ ...t, gallery: [...gallery, { src: "", place: "all" }] })} style={btn("ghost")}>+ Add one photo (upload or link)</button>
+      {studioIdx !== null && gallery[studioIdx]?.src && (
+        <ImageStudio src={gallery[studioIdx].src} maxSide={gallery[studioIdx].place === "background" ? 1600 : 900} onClose={() => setStudioIdx(null)}
+          onApply={(d) => { setAt(studioIdx, { src: d }); setStudioIdx(null); }} />
+      )}
+      {id === "apple" && <p style={{ fontSize: 11, color: C.muted, marginTop: 8 }}>Apple: photos set to “Page background” fade in behind the spotlight (several rotate every 9 seconds). Where nothing is set, the page stays black.</p>}
+    </div>
+  );
+}
+
 /** One portrait plus a gallery of photos for every theme, each placed where that theme shows pictures. */
 function PhotosEditor({ value, onChange }: { value: Partial<Record<CompanyId, ThemePhotos>>; onChange: (v: Partial<Record<CompanyId, ThemePhotos>>) => void }) {
   const patch = (id: CompanyId, next: ThemePhotos) => onChange({ ...value, [id]: next });
@@ -235,36 +340,11 @@ function PhotosEditor({ value, onChange }: { value: Partial<Record<CompanyId, Th
     <div>
       <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Photos for each theme</h2>
       <p style={{ color: C.muted, fontSize: 13, marginBottom: 16, lineHeight: 1.6 }}>
-        Each theme can have its own portrait. If you leave it empty, the main profile photo is used. Gallery photos are shown the way that site shows pictures:
-        Netflix as a “Moments” row of posters, Apple as large pictures below the page, Google as an Images grid, Amazon as a product gallery, Meta as a Photos card and Classic as polaroids.
-        “Shows on” picks the home page, the about page or both. Photos are saved inside the JSON, so keep them small.
+        Each theme can have its own portrait. If you leave it empty, the main profile photo is used. Upload many photos at once, see each one as a thumbnail, and choose where it appears:
+        Home, About, both{" "}— and on Apple also “Page background”. Gallery photos are drawn the way that site shows pictures:
+        Netflix as a “Moments” row, Apple as large pictures, Google as an Images grid, Amazon as a product gallery, Meta as a Photos card, Adobe as artboards and Classic as polaroids. Photos are saved inside the JSON, so keep them small.
       </p>
-      {THEME_LABELS.map(([id, label]) => {
-        const t = value[id] ?? {};
-        const gallery = t.gallery ?? [];
-        return (
-          <div key={id} style={{ border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, marginBottom: 14, background: C.surface }}>
-            <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>{label}</h3>
-            <Field label="Portrait for this theme"><ImageField v={t.main} set={(v) => patch(id, { ...t, main: v })} /></Field>
-            <span style={labelStyle}>Gallery photos</span>
-            {gallery.map((g, i) => (
-              <div key={i} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12, marginBottom: 10 }}>
-                <ImageField v={g.src} set={(v) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, src: v ?? "" } : x)) })} />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 160px auto", gap: 10, marginTop: 10, alignItems: "end" }}>
-                  <Field label="Caption"><Text v={g.caption ?? ""} set={(v) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, caption: v } : x)) })} /></Field>
-                  <Field label="Shows on">
-                    <select value={g.place ?? "all"} onChange={(e) => patch(id, { ...t, gallery: gallery.map((x, k) => (k === i ? { ...x, place: e.target.value as "home" | "about" | "all" } : x)) })} style={inputStyle}>
-                      <option value="all">Home and about</option><option value="home">Home page</option><option value="about">About page</option>
-                    </select>
-                  </Field>
-                  <button type="button" onClick={() => patch(id, { ...t, gallery: gallery.filter((_, k) => k !== i) })} style={{ ...btn("danger"), marginBottom: 14 }}>Remove</button>
-                </div>
-              </div>
-            ))}
-            <button type="button" onClick={() => patch(id, { ...t, gallery: [...gallery, { src: "", place: "all" }] })} style={btn("ghost")}>+ Add photo</button>
-          </div>
-        );
-      })}
+      {THEME_LABELS.map(([id, label]) => <ThemePhotosCard key={id} id={id} label={label} t={value[id] ?? {}} patch={(n) => patch(id, n)} />)}
     </div>
   );
 }

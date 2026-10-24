@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDetail } from "@/lib/DetailContext";
 import { useApp } from "@/lib/AppContext";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { CompanyId } from "@/lib/types";
+import { CompanyId, EducationItem, Project } from "@/lib/types";
 import { ProjectThumb } from "./Avatar";
 import { SocialIcon } from "./SocialIcon";
 
@@ -30,7 +30,34 @@ interface View {
 const clean = (a?: string[]) => (a ?? []).filter(Boolean);
 const facts = (rows: [string, string | undefined][]) => rows.filter((r): r is [string, string] => !!r[1] && r[1].trim() !== "");
 
-interface PanelProps { v: View; close: () => void; calm: boolean; author: string }
+/** Lets a panel jump between every education entry and every project (used by the Adobe document tabs). */
+interface Nav {
+  kind: "education" | "project";
+  tabs: { key: string; label: string; active: boolean; select: () => void }[];
+  switchKind: (k: "education" | "project") => void;
+  counts: { education: number; project: number };
+}
+interface PanelProps { v: View; close: () => void; calm: boolean; author: string; nav?: Nav }
+
+
+function viewOfProject(proj: Project): View {
+  const actions: View["actions"] = [];
+  if (ok(proj.demo)) actions.push({ label: "Open live demo", href: proj.demo!, primary: true });
+  if (ok(proj.github)) actions.push({ label: "Source code", href: proj.github!, primary: actions.length === 0, github: true });
+  if (ok(proj.link) && actions.length === 0) actions.push({ label: "Open link", href: proj.link, primary: true });
+  return {
+    isProject: true, title: proj.title, eyebrow: [proj.role?.trim(), proj.year, proj.status].filter(Boolean).join(" · "), subtitle: "",
+    facts: facts([["Role", proj.role?.trim()], ["Year", proj.year], ["Status", proj.status]]),
+    body: proj.description, bullets: clean(proj.highlights), chips: clean(proj.tags), image: proj.image, actions,
+  };
+}
+function viewOfEdu(edu: EducationItem): View {
+  return {
+    isProject: false, title: edu.school, eyebrow: edu.dates, subtitle: edu.degree,
+    facts: facts([["Dates", edu.dates], ["Grade", edu.grade], ["Location", edu.location]]),
+    body: edu.details ?? "", bullets: clean(edu.highlights), chips: clean(edu.subjects), image: edu.image, actions: [],
+  };
+}
 
 function NoDetails({ v, style }: { v: View; style?: CSSProperties }) {
   if (v.isProject || v.body || v.bullets.length || v.chips.length) return null;
@@ -266,6 +293,146 @@ function MetaPanel({ v, close, calm, author }: PanelProps) {
 }
 
 /* =====================================================================
+   ADOBE: creative-suite workspace. Document tab + toolbar on top, an artboard
+   canvas, a properties panel (facts, swatches) and a layers panel whose rows
+   stack in one by one. A timeline scrubber sweeps once along the bottom.
+   Full-screen sheet on phones (panels stack under the artboard).
+   ===================================================================== */
+const SWATCHES = ["#FA0F00", "#31A8FF", "#FF9A00", "#D291FF", "#FF3366", "#9999FF"];
+
+function AdobePanel({ v, close, calm, nav }: PanelProps) {
+  const layers = v.bullets.length ? v.bullets : v.body ? [v.body.split("\n")[0].slice(0, 90)] : [];
+  const rows = [...v.facts];
+  return (
+    <motion.div role="dialog" aria-modal="true" aria-label={v.title}
+      className="fixed inset-0 z-[500] overflow-y-auto flex flex-col"
+      style={{ background: "#1a1a1a", color: "#f4f4f4" }}
+      initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}
+      exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} transition={{ duration: 0.34, ease: EASE }}>
+      {/* title bar: app mark, Education / Projects toggle, close */}
+      <div className="flex items-center gap-2 px-3 h-11 shrink-0 sticky top-0 z-10" style={{ background: "#121212", borderBottom: "1px solid #333" }}>
+        <span className="w-6 h-6 rounded grid place-items-center text-[11px] font-extrabold" style={{ background: "#FA0F00" }}>A</span>
+        {nav ? (
+          <div role="tablist" aria-label="Show" className="flex rounded overflow-hidden text-xs font-bold" style={{ background: "#2c2c2c", border: "1px solid #3d3d3d" }}>
+            {([["education", "Education", nav.counts.education], ["project", "Projects", nav.counts.project]] as const).map(([k, label, count]) => (
+              <button key={k} type="button" role="tab" aria-selected={nav.kind === k} disabled={!count} onClick={() => nav.switchKind(k)}
+                className="px-3 py-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                style={nav.kind === k ? { background: "#31A8FF", color: "#001E36" } : { color: "#c8c8c8" }}>
+                {label} <span className="opacity-70">{count}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs px-3 py-1 rounded-t truncate max-w-[60%]" style={{ background: "#2c2c2c", borderTop: "2px solid #31A8FF" }}>
+            {v.title}{v.isProject ? ".psd" : ".edu"} @ 100%
+          </span>
+        )}
+        <span className="flex-1" />
+        <button type="button" onClick={close} aria-label="Close" autoFocus
+          className="w-8 h-8 rounded cursor-pointer text-sm" style={{ background: "#2c2c2c" }}>✕</button>
+      </div>
+
+      {/* document tabs: every entry of the chosen kind, click to switch */}
+      {nav && (
+        <div role="tablist" aria-label={nav.kind === "project" ? "Projects" : "Education"} className="flex items-end gap-0.5 px-2 pt-1.5 overflow-x-auto no-scrollbar shrink-0 sticky top-11 z-10" style={{ background: "#161616", borderBottom: "1px solid #333" }}>
+          {nav.tabs.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={t.active} onClick={t.select}
+              className="relative text-xs px-3.5 py-2 rounded-t whitespace-nowrap max-w-[220px] truncate cursor-pointer transition-colors"
+              style={t.active ? { background: "#2c2c2c", color: "#fff", borderTop: "2px solid #31A8FF" } : { background: "#1e1e1e", color: "#8e8e8e", borderTop: "2px solid transparent" }}>
+              {t.label}{nav.kind === "project" ? ".psd" : ".edu"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div key={`${v.isProject}-${v.title}`} className="flex-1 grid lg:grid-cols-[48px_1fr_290px]">
+        {/* tool strip (desktop) */}
+        <div className="hidden lg:flex flex-col items-center gap-3 py-4" style={{ background: "#232323", borderRight: "1px solid #333" }}>
+          {["▢", "✥", "✎", "T", "◐"].map((t, i) => (
+            <motion.span key={t} initial={calm ? false : { opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.05 }}
+              className="w-8 h-8 rounded grid place-items-center text-sm" style={{ background: i === 1 ? "#31A8FF" : "#2c2c2c", color: i === 1 ? "#001E36" : "#a8a8a8" }}>{t}</motion.span>
+          ))}
+        </div>
+
+        {/* canvas with the artboard */}
+        <div className="p-4 sm:p-8 min-w-0" style={{ background: "repeating-conic-gradient(#202020 0% 25%, #1c1c1c 0% 50%) 0 0/20px 20px" }}>
+          <p className="text-[11px] mb-2" style={{ color: "#a8a8a8" }}>{v.isProject ? "Artboard 1 — Project" : "Artboard 1 — Education"}</p>
+          <motion.div initial={calm ? false : { opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12, duration: 0.6, ease: EASE }}
+            className="relative mx-auto max-w-3xl" style={{ background: "#232323", outline: "1px solid #31A8FF", boxShadow: "0 24px 70px rgba(0,0,0,.6)" }}>
+            {/* selection handles */}
+            {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-bottom-1 -right-1"].map((p) => (
+              <span key={p} className={`absolute ${p} w-2 h-2 z-10`} style={{ background: "#fff", border: "1px solid #31A8FF" }} />
+            ))}
+            {(v.isProject || v.image) && <ProjectThumb title={v.title} image={v.image} className="h-52 sm:h-80 w-full" />}
+            <div className="p-5 sm:p-8">
+              <p className="text-xs font-bold mb-1" style={{ color: "#31A8FF" }}>{v.eyebrow}</p>
+              <h2 className="font-extrabold tracking-tight text-3xl sm:text-4xl leading-tight">{v.title}</h2>
+              {v.subtitle && <p className="font-semibold mt-1">{v.subtitle}</p>}
+              {v.body && <p className="text-sm leading-relaxed mt-4 whitespace-pre-line" style={{ color: "#c8c8c8" }}>{v.body}</p>}
+              {v.actions.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-6">
+                  {v.actions.map((a) => (
+                    <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className="px-4 py-2 rounded text-sm font-bold"
+                      style={a.primary ? { background: "#FA0F00", color: "#fff" } : { border: "1px solid #555" }}>{a.label}</a>
+                  ))}
+                </div>
+              )}
+              <NoDetails v={v} style={{ color: "#a8a8a8" }} />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* right dock: properties + layers */}
+        <aside className="lg:border-l" style={{ background: "#232323", borderColor: "#333" }}>
+          <p className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider" style={{ background: "#2c2c2c", color: "#a8a8a8" }}>Properties</p>
+          <dl className="px-4 py-3 text-sm">
+            {rows.map(([k, val], i) => (
+              <motion.div key={k} initial={calm ? false : { opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.06 }}
+                className="flex justify-between gap-3 py-1.5 border-b" style={{ borderColor: "#333" }}>
+                <dt style={{ color: "#a8a8a8" }}>{k}</dt><dd className="text-right">{val}</dd>
+              </motion.div>
+            ))}
+          </dl>
+          {v.chips.length > 0 && <>
+            <p className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider" style={{ background: "#2c2c2c", color: "#a8a8a8" }}>{v.isProject ? "Swatches — built with" : "Swatches — subjects"}</p>
+            <div className="px-4 py-3 flex flex-wrap gap-2">
+              {v.chips.map((c, i) => (
+                <motion.span key={c} initial={calm ? false : { opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4 + i * 0.05, type: "spring", stiffness: 500, damping: 18 }}
+                  className="inline-flex items-center gap-1.5 text-xs pl-1.5 pr-2.5 py-1 rounded" style={{ background: "#2c2c2c", border: "1px solid #3d3d3d" }}>
+                  <span className="w-3 h-3 rounded-sm" style={{ background: SWATCHES[i % SWATCHES.length] }} />{c}
+                </motion.span>
+              ))}
+            </div>
+          </>}
+          {layers.length > 0 && <>
+            <p className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider" style={{ background: "#2c2c2c", color: "#a8a8a8" }}>Layers</p>
+            <ul className="py-1">
+              {layers.map((b, i) => (
+                <motion.li key={i} initial={calm ? false : { opacity: 0, y: -18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + i * 0.09, duration: 0.35, ease: EASE }}
+                  className="flex items-start gap-2 px-4 py-2 text-xs border-b" style={{ borderColor: "#303030", background: i === 0 ? "rgba(49,168,255,.14)" : "transparent" }}>
+                  <span style={{ color: "#a8a8a8" }}>👁</span><span style={{ color: "#dcdcdc" }}>{b}</span>
+                </motion.li>
+              ))}
+            </ul>
+          </>}
+        </aside>
+      </div>
+
+      {/* timeline with a scrubber that sweeps once */}
+      <div key={`tl-${v.isProject}-${v.title}`} className="h-9 shrink-0 relative overflow-hidden sticky bottom-0" style={{ background: "#121212", borderTop: "1px solid #333" }} aria-hidden>
+        <div className="absolute inset-y-0 left-0 right-0" style={{ background: "repeating-linear-gradient(90deg,#333 0 1px,transparent 1px 40px)" }} />
+        <motion.div className="absolute top-0 bottom-0 w-px" style={{ background: "#FA0F00", left: 0 }}
+          initial={calm ? { left: "100%" } : { left: "0%" }} animate={{ left: "100%" }} transition={{ duration: calm ? 0 : 1.4, ease: "easeInOut", delay: 0.2 }}>
+          <span className="absolute -top-0 -left-1.5 w-3 h-3" style={{ background: "#FA0F00", clipPath: "polygon(0 0,100% 0,50% 100%)" }} />
+        </motion.div>
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px]" style={{ color: "#777" }}>00:00:{String(Math.min(layers.length, 59)).padStart(2, "0")}</span>
+      </div>
+    </motion.div>
+  );
+}
+
+/* =====================================================================
    CLASSIC: the original pop-up, unchanged in look.
    ===================================================================== */
 function ClassicPanel({ v, close }: PanelProps) {
@@ -300,12 +467,12 @@ function ClassicPanel({ v, close }: PanelProps) {
 }
 
 const PANELS: Record<CompanyId, (p: PanelProps) => ReactNode> = {
-  netflix: NetflixPanel, google: GooglePanel, apple: ApplePanel, amazon: AmazonPanel, meta: MetaPanel, adobe: ClassicPanel, classic: ClassicPanel,
+  netflix: NetflixPanel, google: GooglePanel, apple: ApplePanel, amazon: AmazonPanel, meta: MetaPanel, adobe: AdobePanel, classic: ClassicPanel,
 };
 
 /** One pop-up for education and project details. Each theme draws it in its own style and animates it in its own way. */
 export function DetailModal() {
-  const { detail, closeDetail } = useDetail();
+  const { detail, closeDetail, openEducation, openProject } = useDetail();
   const { company } = useApp();
   const calm = !!useReducedMotion();
   const { data: { education, projects, profile } } = usePortfolioData();
@@ -334,28 +501,22 @@ export function DetailModal() {
   const proj = detail?.kind === "project" ? projects.find((p) => p.id === detail.id) : null;
 
   let v: View | null = null;
-  if (proj) {
-    const actions: View["actions"] = [];
-    if (ok(proj.demo)) actions.push({ label: "Open live demo", href: proj.demo!, primary: true });
-    if (ok(proj.github)) actions.push({ label: "Source code", href: proj.github!, primary: actions.length === 0, github: true });
-    if (ok(proj.link) && actions.length === 0) actions.push({ label: "Open link", href: proj.link, primary: true });
-    v = {
-      isProject: true, title: proj.title, eyebrow: [proj.role?.trim(), proj.year, proj.status].filter(Boolean).join(" · "), subtitle: "",
-      facts: facts([["Role", proj.role?.trim()], ["Year", proj.year], ["Status", proj.status]]),
-      body: proj.description, bullets: clean(proj.highlights), chips: clean(proj.tags), image: proj.image, actions,
-    };
-  } else if (edu) {
-    v = {
-      isProject: false, title: edu.school, eyebrow: edu.dates, subtitle: edu.degree,
-      facts: facts([["Dates", edu.dates], ["Grade", edu.grade], ["Location", edu.location]]),
-      body: edu.details ?? "", bullets: clean(edu.highlights), chips: clean(edu.subjects), image: edu.image, actions: [],
-    };
-  }
+  if (proj) v = viewOfProject(proj);
+  else if (edu) v = viewOfEdu(edu);
+
+  const nav: Nav | undefined = company === "adobe" && detail ? {
+    kind: detail.kind,
+    counts: { education: education.length, project: projects.length },
+    switchKind: (k) => { if (k === "education" && education.length) openEducation(0); if (k === "project" && projects.length) openProject(projects[0].id); },
+    tabs: detail.kind === "education"
+      ? education.map((e, i) => ({ key: `e${i}`, label: e.school || e.degree || `Entry ${i + 1}`, active: detail.index === i, select: () => openEducation(i) }))
+      : projects.map((p) => ({ key: `p${p.id}`, label: p.title, active: detail.id === p.id, select: () => openProject(p.id) })),
+  } : undefined;
 
   const Panel = PANELS[(company ?? "classic") as CompanyId];
   return (
     <AnimatePresence>
-      {open && v && <Panel key="detail" v={v} close={closeDetail} calm={calm} author={profile.fullName} />}
+      {open && v && <Panel key="detail" v={v} close={closeDetail} calm={calm} author={profile.fullName} nav={nav} />}
     </AnimatePresence>
   );
 }

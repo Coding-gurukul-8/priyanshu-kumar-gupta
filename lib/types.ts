@@ -94,8 +94,8 @@ export interface Stat {
 export interface ThemePhoto {
   src: string;
   caption?: string;
-  /** Where it appears: the home page, the about page, or both (default). */
-  place?: "home" | "about" | "all";
+  /** Where it appears: the home page, the about page, both (default), or "background" (fixed backdrop behind the page; Apple uses it). */
+  place?: "home" | "about" | "all" | "background";
 }
 
 /** Photos for one theme: its own portrait plus a gallery. */

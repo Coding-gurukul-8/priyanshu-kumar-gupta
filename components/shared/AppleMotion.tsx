@@ -4,10 +4,47 @@
    scale-in tiles. Everything falls back to plain static markup when the visitor
    prefers reduced motion. */
 
-import { ReactNode, useEffect, useRef } from "react";
-import { motion, motionValue, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { motion, motionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useThemePhotos } from "@/lib/useThemePhotos";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+
+/* ------------------------------------------------------------------ top fade
+   FAILSAFE: text is always opacity 1 unless it is physically inside the band 20% → 10% from the top of the screen
+   (under the top bar). Position is read live from getBoundingClientRect on scroll (no cached offsets that can go stale),
+   so nothing can get stuck hidden. If JS never runs, the text simply stays visible. */
+const fadeEls = new Set<HTMLElement>();
+let fadeQueued = false;
+function runFade() {
+  fadeQueued = false;
+  const h = window.innerHeight;
+  const reads: [HTMLElement, number][] = [];
+  fadeEls.forEach((el) => { reads.push([el, el.getBoundingClientRect().bottom / h]); });
+  for (const [el, b] of reads) {
+    const o = b >= 0.2 ? 1 : b <= 0.1 ? 0 : (b - 0.1) / 0.1;
+    el.style.opacity = o >= 0.995 ? "" : String(o);
+  }
+}
+function queueFade() { if (!fadeQueued) { fadeQueued = true; requestAnimationFrame(runFade); } }
+function useTopFade(ref: React.RefObject<HTMLElement | null>, enabled = true) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    if (fadeEls.size === 0) { window.addEventListener("scroll", queueFade, { passive: true }); window.addEventListener("resize", queueFade); }
+    fadeEls.add(el); queueFade();
+    return () => { fadeEls.delete(el); el.style.opacity = ""; if (fadeEls.size === 0) { window.removeEventListener("scroll", queueFade); window.removeEventListener("resize", queueFade); } };
+  }, [ref, enabled]);
+}
+
+/** Wraps text: always visible on screen, fades only under the top bar. `delay` is accepted so it can stand in for Reveal. */
+export function ScrollFade({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties; delay?: number; y?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const calm = !!useReducedMotion();
+  useTopFade(ref, !calm);
+  return <div ref={ref} className={className} style={style}>{children}</div>;
+}
 
 /** Headline that arrives one word at a time, blurred → sharp. */
 export function WordReveal({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
@@ -46,14 +83,13 @@ export function ParallaxFrame({ children, className }: { children: ReactNode; cl
   return <motion.div ref={ref} className={className} style={{ y, scale }}>{children}</motion.div>;
 }
 
-/** Tile that scales and rises in, staggered by its index. */
-export function Rise({ children, i = 0, x = 0, className }: { children: ReactNode; i?: number; x?: number; className?: string }) {
-  const calm = useReducedMotion();
-  if (calm) return <div className={className}>{children}</div>;
-  return (
-    <motion.div className={className} initial={{ opacity: 0, y: x ? 0 : 44, x, scale: 0.94 }} whileInView={{ opacity: 1, y: 0, x: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.25 }} transition={{ duration: 0.75, delay: (i % 4) * 0.09, ease: EASE }}>{children}</motion.div>
-  );
+/** Block that is always visible. Plain text blocks fade under the top bar; glass tiles are left alone
+    (fading a glass tile would flatten its blur). */
+export function Rise({ children, className }: { children: ReactNode; i?: number; x?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const calm = !!useReducedMotion();
+  useTopFade(ref, !calm && !className?.includes("ap-glass"));
+  return <div ref={ref} className={className}>{children}</div>;
 }
 
 
@@ -72,22 +108,20 @@ function usePointerLight(enabled: boolean) {
   }, [enabled]);
 }
 
-/** A moving beam of light inside a tile. Its position and direction follow the scroll, and on desktop the pointer
-    tilts it too. The parent only needs `position: relative`; the layer clips itself to the parent's corners. */
-export function LitLayer({ strength = 0.2 }: { strength?: number }) {
+/** A soft, blurry pool of light inside a tile. It travels in a circle as the page scrolls (not a diagonal streak), and it is a
+    pure gradient (no filter) so it stays cheap and smooth. The parent only needs `position: relative`. */
+export function LitLayer({ strength = 0.2, over = false }: { strength?: number; over?: boolean }) {
   const calm = !!useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  usePointerLight(!calm);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const x = useTransform(scrollYProgress, [0, 1], ["-28%", "28%"]);
-  const y = useTransform(scrollYProgress, [0, 1], ["22%", "-22%"]);
-  const scrollTilt = useTransform(scrollYProgress, [0, 1], [-28, 28]);
-  const rotate = useTransform([scrollTilt, ptrX], (v) => (v[0] as number) + ((v[1] as number) - 0.5) * 36);
+  const theta = useTransform(scrollYProgress, [0, 1], [-1.2, Math.PI * 1.6]);
+  const x = useTransform(theta, (t) => `${Math.cos(t) * 30}%`);
+  const y = useTransform(theta, (t) => `${Math.sin(t) * 26}%`);
   if (calm) return null;
   return (
-    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: "inherit", zIndex: 1 }}>
-      <motion.div style={{ x, y, rotate, position: "absolute", left: "-50%", top: "-50%", width: "200%", height: "200%", willChange: "transform",
-        background: `radial-gradient(ellipse 50% 14% at 50% 50%, rgba(255,255,255,${strength}), rgba(255,255,255,0) 100%)` }} />
+    <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: "inherit", zIndex: over ? 1 : -1 }}>
+      <motion.div style={{ x, y, position: "absolute", left: "-15%", top: "-25%", width: "130%", height: "150%", willChange: "transform",
+        background: `radial-gradient(closest-side, rgba(255,255,255,${strength * 0.75}), rgba(255,255,255,${strength * 0.38}) 38%, rgba(255,255,255,${strength * 0.12}) 68%, rgba(255,255,255,0))` }} />
       <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: "inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.05)" }} />
     </div>
   );
@@ -111,31 +145,80 @@ export function AmbientLight() {
   );
 }
 
-/** Heading with a glint of light that travels across the letters as it scrolls through the screen. */
+/** Heading with a glint of light that travels across the letters as it scrolls. The glint is CSS-guarded (.ap-glint) so the
+    text can never turn invisible where background-clip:text is unsupported. Fades only under the top bar. */
 export function LitHeading({ children, className, style, as = "h1" }: { children: ReactNode; className?: string; style?: React.CSSProperties; as?: "h1" | "h2" }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const calm = !!useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.95", "end 0.25"] });
-  const backgroundPositionX = useTransform(scrollYProgress, [0, 1], ["100%", "0%"]);
-  const glint = { ...style, backgroundPositionX, backgroundSize: "260% 100%", color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
-    backgroundImage: "linear-gradient(100deg,#fff 0%,#fff 38%,#8ec9ff 48%,#fff 56%,#fff 100%)" } as const;
-  if (calm) return as === "h2" ? <h2 ref={ref} className={className} style={style}>{children}</h2> : <h1 ref={ref} className={className} style={style}>{children}</h1>;
+  const { scrollY } = useScroll();
+  const backgroundPositionX = useTransform(scrollY, (v) => `${100 - ((v / 6) % 200 > 100 ? 200 - ((v / 6) % 200) : (v / 6) % 200)}%`);
+  useTopFade(ref, !calm);
+  const cls = `${className ?? ""}${calm ? "" : " ap-glint"}`;
+  if (calm) return as === "h2" ? <h2 ref={ref} className={cls} style={style}>{children}</h2> : <h1 ref={ref} className={cls} style={style}>{children}</h1>;
   return as === "h2"
-    ? <motion.h2 ref={ref} className={className} style={glint}>{children}</motion.h2>
-    : <motion.h1 ref={ref} className={className} style={glint}>{children}</motion.h1>;
+    ? <motion.h2 ref={ref} className={cls} style={{ ...style, backgroundPositionX }}>{children}</motion.h2>
+    : <motion.h1 ref={ref} className={cls} style={{ ...style, backgroundPositionX }}>{children}</motion.h1>;
 }
 
-function LitWordSpan({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
-  const opacity = useTransform(p, [(i / n) * 0.75, ((i + 1) / n) * 0.75 + 0.05], [0.16, 1]);
-  return <motion.span style={{ opacity }}>{w} </motion.span>;
-}
-
-/** Scrollytelling paragraph: the words switch on one after another as the paragraph passes the middle of the screen. */
+/** Paragraph, always fully readable on screen; it only fades out under the top bar. */
 export function LitWords({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const calm = !!useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.88", "end 0.5"] });
-  const words = text.replace(/\s+/g, " ").trim().split(" ");
-  if (calm) return <p ref={ref} className={className} style={style}>{text}</p>;
-  return <p ref={ref} className={className} style={style} aria-label={text}>{words.map((w, i) => <LitWordSpan key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p>;
+  useTopFade(ref, !calm);
+  return <p ref={ref} className={className} style={style}>{text}</p>;
+}
+
+
+/** Fixed backdrop behind the whole Apple site: a spotlight that enters from the top-left corner, swings down in a slow arc,
+    while a soft pool of light circles and slides down the page as you scroll. Optional background photos
+    (from /edit → Photos → Apple → "Page background") fade in under it, only where the page would otherwise be black.
+    Sits behind the content (z-index 0), never blocks clicks, and is static for reduced motion. */
+export function AppleBackdrop() {
+  const { backgrounds } = useThemePhotos();
+  const { scrollYProgress } = useScroll();
+  /* The main spotlight's path down the page: dead centre behind the name, then left-middle for the tiles, then it
+     swings across and back. Springs keep it silky even on a fast flick. */
+  const spring = { stiffness: 38, damping: 20, mass: 1 };
+  const fx = useSpring(useTransform(scrollYProgress, [0, 0.1, 0.3, 0.5, 0.72, 1], [0.5, 0.22, 0.7, 0.26, 0.68, 0.45]), spring);
+  const fy = useSpring(useTransform(scrollYProgress, [0, 0.1, 0.3, 0.5, 0.72, 1], [0.44, 0.5, 0.42, 0.56, 0.46, 0.5]), spring);
+  const px = useTransform(fx, (v: number) => `${v * 100}vw`);
+  const py = useTransform(fy, (v: number) => `${v * 100}vh`);
+  const [bi, setBi] = useState(0);
+  const calm = !!useReducedMotion();
+  useEffect(() => {
+    if (calm || backgrounds.length < 2) return;
+    const t = window.setInterval(() => setBi((n) => n + 1), 9000);
+    return () => window.clearInterval(t);
+  }, [calm, backgrounds.length]);
+  const cur = backgrounds.length ? backgrounds[bi % backgrounds.length] : null;
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: "#000" }}>
+      {cur && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={cur.src} src={cur.src} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.42, filter: "saturate(.9)", animation: calm ? undefined : "ap-fade 1.4s ease both" }} />
+          <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(0,0,0,.15), rgba(0,0,0,.78) 80%), linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.7))" }} />
+        </>
+      )}
+      {/* the spotlight: a soft cone from the top-left corner that swings down in an arc (no filter, the gradient is already soft) */}
+      <div style={{ position: "absolute", left: 0, top: "-6vh", width: 0, height: 0 }}>
+        <div className="ap-sweep" style={{ position: "absolute", left: 0, top: 0, width: "120vmax", height: "120vmax", willChange: "transform" }}>
+          <div className="ap-breathe" style={{ position: "absolute", inset: 0,
+            background: "conic-gradient(from 94deg at 0% 0%, rgba(160,200,255,0) 0deg, rgba(180,210,255,.05) 6deg, rgba(190,215,255,.16) 13deg, rgba(255,255,255,.22) 20deg, rgba(190,215,255,.15) 28deg, rgba(180,210,255,.04) 36deg, rgba(160,200,255,0) 44deg)",
+            WebkitMaskImage: "radial-gradient(circle at 0 0, #000 10%, transparent 60%)", maskImage: "radial-gradient(circle at 0 0, #000 10%, transparent 60%)" }} />
+        </div>
+      </div>
+      {/* the main pool of light: follows the scroll path above and circles slowly around it */}
+      <motion.div style={{ x: px, y: py, position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
+        <div className="ap-orbit" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, willChange: "transform", animationDuration: "28s" }}>
+          <div style={{ position: "absolute", left: "11vmin", top: 0, width: "64vmax", height: "64vmax", transform: "translate(-50%,-50%)",
+            background: "radial-gradient(closest-side, rgba(150,190,255,.20), rgba(80,145,255,.11) 32%, rgba(70,140,255,.04) 64%, rgba(70,140,255,0))" }} />
+        </div>
+        <div className="ap-orbit" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, animationDirection: "reverse", animationDuration: "44s" }}>
+          <div style={{ position: "absolute", left: "-20vmin", top: 0, width: "48vmax", height: "48vmax", transform: "translate(-50%,-50%)",
+            background: "radial-gradient(closest-side, rgba(255,125,45,.10), rgba(255,125,45,.03) 60%, rgba(255,125,45,0))" }} />
+        </div>
+      </motion.div>
+    </div>
+  );
 }

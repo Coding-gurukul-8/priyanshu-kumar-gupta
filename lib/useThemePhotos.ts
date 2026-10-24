@@ -9,6 +9,9 @@ export function useThemePhotos() {
   const { company } = useApp();
   const { data: { profile } } = usePortfolioData();
   const mine = company ? profile.themePhotos?.[company] : undefined;
-  const gallery: ThemePhoto[] = (mine?.gallery ?? []).filter((g) => g && g.src);
-  return { main: mine?.main || profile.avatarSrc, gallery, company };
+  const all: ThemePhoto[] = (mine?.gallery ?? []).filter((g) => g && g.src);
+  /** Photos meant for the page background are kept apart from the visible gallery. */
+  const gallery = all.filter((g) => g.place !== "background");
+  const backgrounds = all.filter((g) => g.place === "background");
+  return { main: mine?.main || profile.avatarSrc, gallery, backgrounds, company };
 }

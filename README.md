@@ -90,17 +90,51 @@ Verified in a sandbox with working npm: `npm install`, `npx tsc --noEmit`, `npx 
 - Games (Dino, Binge Run, Prime Dash, Breakout) load on first open via `next/dynamic`.
 - tsc, eslint and next build pass.
 
+## v34
+- **P1 finished:** Adobe now has its own detail view (`AdobePanel` in `DetailModal.tsx`): document tab, tool strip, artboard canvas with selection handles, Properties panel (facts), Swatches (tags pop in), Layers (highlights stack in), timeline scrubber that sweeps once. Full-screen sheet at 390px; Esc and the back button close it; reduced motion falls back to fades.
+- Checked in headless Chromium at 1280px and 390px: opens from an Adobe project and an education entry, closes with Esc and with browser back, no horizontal overflow, no page errors. Looked at screenshots of the project view (desktop) and the education view (mobile). Reduced-motion rendering and real-phone feel NOT checked.
+- tsc, eslint and next build pass.
+
+## v35
+- **Apple spotlight backdrop** (`AppleBackdrop` in `AppleMotion.tsx`, used by `AppleSite` and `ApplePages`): a soft cone of light enters from the top-left corner and swings down in a slow arc; two soft pools of light circle and slide down the page as you scroll. It sits behind the content, never blocks clicks and is static for reduced motion. It replaces the old screen-blended `AmbientLight` on Apple (the component is still exported).
+- **Glass tiles on Apple** (`.ap-glass` in `globals.css`): stat tiles, skill cards, project frames, contact tiles, Store and Support cards now blur what is behind them (34px blur + saturation, frosted edge highlight). The beam of light inside tiles (`LitLayer`) is now blurred and softer. Note: `.ap-glass` carries `transform: translateZ(0)`; without it a tile that is not a TiltCard failed to paint in headless Chromium.
+- **Photos editor** (`/edit → Photos`): upload or drop many photos at once, see every photo as a thumbnail, choose where each one shows (Home + About / Home / About, and on Apple also **Page background**), tick several and move or delete them together, reorder with arrows. A separate "Upload page backgrounds" button on Apple.
+- **Apple page background:** photos set to "Page background" fade in behind the spotlight (several rotate every 9s, darkened with a vignette). Without any, the page stays black. `ThemePhoto.place` gained `"background"`; `useThemePhotos()` now returns `backgrounds` and keeps them out of the gallery.
+- Checked: tsc, eslint, next build pass. In headless Chromium at 1280 and 390px I looked at: Apple home top (spotlight), Apple stat tiles (glass) on both sizes, and the editor Photos card after uploading 3 files (2 gallery, 1 background); the background image element rendered on the Apple site. NOT checked: Apple inner pages on screen, reduced-motion rendering, frame rate on a real phone, backdrop-filter cost on low-end phones.
+
+## v38 — Apple: text can no longer disappear (STILL NOT BUILD-VERIFIED, sandbox has no network)
+ROOT CAUSE found by reading the code: AppleBackdrop was a fixed layer at z-index 0 with a solid black background. A positioned z-index:0 layer paints OVER plain in-flow text, so every piece of text not inside an animated (transformed/opacity) wrapper was covered. Fix: backdrop zIndex -1 (the page wrapper is its own stacking context). LitLayer is also z -1 inside tiles (behind text) except on image frames (`over`).
+- Second cause: scroll-offset fades (useScroll target) go stale when layout shifts and could leave text at opacity 0. Replaced with a failsafe `useTopFade`: opacity is 1 always unless the element's bottom is physically inside the 20%→10% band from the top (read live via getBoundingClientRect, one rAF-batched scroll listener). If JS fails, text stays visible.
+- LitHeading glint is now the CSS class `.ap-glint` inside @supports, so headings stay white and visible where background-clip:text is missing.
+- Syntax-only check passed; tsc/eslint/next build and browser checks NOT run.
+
+## v37 — Apple: text stays visible, circular light, lighter backdrop (NOT BUILD-VERIFIED)
+Sandbox had no network, so npm install failed: tsc/eslint/next build and every browser check were NOT run. Only a syntax-only check of the two edited TS files passed. First job next chat: npm install, tsc, eslint, next build, then look at Apple home + Overview/Tech Specs/Store/Support at 390px and 1280px.
+- Text no longer disappears: it is fully readable on screen, slides in from the bottom, and fades only in the band 20%-10% from the top (under the bar). New `ScrollFade` (also stands in for Reveal on Apple home), `useEdgeFade`, applied to LitHeading, LitWords, Rise. Glass tiles only slide (fading them flattens backdrop blur). Per-word dimming removed.
+- Hero: only the name dims/shrinks; role, description and buttons stay.
+- Backdrop: main light follows a scroll path (centre behind the name, left-middle for tiles, then swings across), springs for smoothness, circles slowly around it. Top-corner cone kept; diagonal drift removed; filters removed, layers smaller.
+- Tiles: darker than the light; LitLayer is now a soft blurry pool moving in a circle (no filter). Glass blur 22px (14px on touch).
+- Tune if needed: spring stiffness in AppleBackdrop, fade band in useEdgeFade, blur in .ap-glass.
+
+## v36
+- **Adobe intro rebuilt around your name** (`components/intros/AdobeIntro.tsx`): app-style tiles pop in carrying pieces of the first name (Pr · Iy · An · Sh · U, 3-letter pieces for long names). The tiles slide together, their boxes fade, the letters settle into "Priyanshu" (positions measured from the real font so nothing jumps), then the red A mark (with a clipped shine), the rest of the name and "Creative Cloud · role" appear. Transform/opacity only; reduced motion keeps the quiet fade from `IntroShell`. The old `AppIcon` fold-into-A intro is gone; `APPS` colours are reused.
+- **Adobe detail view = a document with tabs** (`AdobePanel`, `Nav` in `DetailModal.tsx`): an Education | Projects toggle in the title bar and a row of document tabs for every entry of that kind; clicking a tab swaps the artboard, properties, swatches and layers (animations replay). Esc / back button still close. View building moved into `viewOfProject` / `viewOfEdu`; other themes' panels are unchanged and ignore `nav`.
+- **Image Studio** (`app/edit/ImageStudio.tsx`): the "🎨 Customize" button on every image field and on every gallery photo opens a full editor: crop shape (original, 1:1, 4:5, 3:4, 2:3, 4:3, 16:9), zoom, drag-to-pan, fine tilt, rotate 90°, flip, looks (Vivid, Warm, Cool, Mono, Fade, Noir) and brightness / contrast / colour / warmth with a live preview. Apply bakes a new JPEG (900px, 360px for tiles, 1600px for Apple backgrounds). Links to other websites can't be exported (browser CORS): upload the file instead.
+- Checked in headless Chromium: Adobe intro frames at 1280 and 390px (and the shine fix on mobile), Adobe detail tabs and the Education/Projects toggle at both sizes (opens, switches, closes with Esc, no page errors), Image Studio end to end (square crop + Mono + zoom → 900×900 saved picture). tsc, eslint and next build pass. NOT checked: Adobe reduced-motion, real-phone feel, Image Studio on a phone, links from other sites.
+
 ## Status board
 | Item | State |
 |---|---|
 | P0 build health | done (v32 passes tsc, eslint, build) |
-| P1 detail views | done in v31 (needs on-screen check) |
-| P2 Apple lighting | done in v31 (needs on-screen check) |
+| P1 detail views | done for all 7 themes (v34 added Adobe; Adobe checked in Chromium at 390/1280; other themes' views still not looked at on screen) |
+| P2 Apple lighting | v35: spotlight backdrop + glass tiles done; home checked at 390/1280, inner pages not yet seen |
 | P3 extra features per theme | NOT done — exact spec was not available; Google already has "Feeling lucky?" |
-| P4 Adobe theme | done in v32 (needs on-screen check; sound reuses pop/whoosh/success) |
+| P4 Adobe theme | partly done: v36 name-tile intro + tabbed detail view done; still to do: layers-panel nav, artboard gallery with zoom/pan, timeline education page, CC launcher, own section names, own sounds/game |
+| P13 edit studio | v36: Image Studio done (crop/zoom/rotate/looks). Next: live preview pane, click-to-edit on the site, focus points, visual placement picker |
 | P5 Netflix Photos page | done in v32 |
 | P6 Netflix intro | blocked — needs `NetflixIntro-main.zip` |
 | P7 Amazon wordmark | reviewed in code only |
+| P12b Photos editor multi-upload + placement | done in v35 (Apple background supported; other themes ignore "background") |
 | P8 tile-image tests | partial — Adobe skill icons now take tile pictures; Google, Amazon and Classic still ignore them; no visual test |
 | P9 on-screen checks | NOT done — no browser available in the sandbox |
 | P10 Prime Dash tuning | done in v32 (needs a play-test) |
