@@ -71,7 +71,7 @@ function NetflixHome({ pid }: { pid: NfProfileId }) {
             <span style={{ color: NF_GREEN }}>98% Match</span><span className="text-white/70">{new Date().getFullYear()}</span><Rated /><HdBox />
             {profile.role && <span className="text-white/70">{profile.role}</span>}
           </motion.div>
-          <motion.p initial={calm ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.36 }} className="text-white/90 mb-5 sm:mb-6 max-w-xl text-sm sm:text-lg leading-snug line-clamp-4 sm:line-clamp-none" style={{ textShadow: "0 1px 8px rgba(0,0,0,.6)" }}>
+          <motion.p initial={calm ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.36 }} className="text-white/90 mb-5 sm:mb-6 max-w-xl text-sm sm:text-lg leading-snug line-clamp-4 sm:line-clamp-3" style={{ textShadow: "0 1px 8px rgba(0,0,0,.6)" }}>
             {profile.bio}
           </motion.p>
           <motion.div initial={calm ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.44 }} className="flex flex-wrap gap-3">
@@ -100,7 +100,7 @@ function NetflixHome({ pid }: { pid: NfProfileId }) {
         {projects.length > 0 && <NfTop10 items={projects} title="Top 10 Projects in India Today" />}
 
         <NfRow id="projects" title="New Releases" onExplore={() => openPage("projects")}>
-          {projects.map((p, i) => <NfCard key={p.id} p={p} index={i} />)}
+          {projects.map((p, i) => <NfCard key={p.id} p={p} index={i} tag={i === 0 ? "Recently added" : undefined} />)}
         </NfRow>
 
         {saved.length > 0 && (
@@ -115,7 +115,7 @@ function NetflixHome({ pid }: { pid: NfProfileId }) {
             return (
               <article key={s.id} className="nf-genre flex-none w-[min(76vw,310px)] relative overflow-hidden rounded-[6px] border border-white/10 p-5" style={{ background: "#181818", ...(pic ? tilePictureStyle(pic) : {}) }}>
                 <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: GRADS[i % GRADS.length] }} />
-                <h3 className="font-display text-[26px] tracking-wide mb-1.5 mt-1">{s.title}</h3>
+                <h3 className="nf-sans text-[20px] sm:text-[22px] mb-1.5 mt-1">{s.title}</h3>
                 <p className="text-sm text-white/65 mb-3 line-clamp-3">{s.description}</p>
                 <div className="flex flex-wrap gap-1.5">{s.tags.map((t) => <span key={t} className="text-[11px] font-semibold px-2 py-0.5 rounded-[2px] bg-white/12" style={{ background: "rgba(255,255,255,.12)" }}>{t}</span>)}</div>
               </article>
@@ -128,7 +128,7 @@ function NetflixHome({ pid }: { pid: NfProfileId }) {
       <section id="about" className="px-4 sm:px-14 py-10 sm:py-14">
         <div className="max-w-5xl rounded-[6px] p-5 sm:p-8 grid md:grid-cols-[1.5fr_1fr] gap-6 sm:gap-10" style={{ background: "#181818" }}>
           <div>
-            <h2 className="font-display text-3xl tracking-wide mb-3">About <b className="font-normal">{profile.fullName}</b></h2>
+            <h2 className="nf-sans text-2xl sm:text-3xl mb-3">About <b className="font-normal">{profile.fullName}</b></h2>
             <div className="flex items-center gap-3 text-sm font-semibold mb-4"><span style={{ color: NF_GREEN }}>98% Match</span><Rated /><HdBox /><span className="text-white/60">{profile.status}</span></div>
             <p className="text-white/80 mb-3 leading-relaxed">{profile.bio}</p>
             {profile.bioSecondary && <p className="text-white/65 leading-relaxed">{profile.bioSecondary}</p>}
@@ -144,7 +144,7 @@ function NetflixHome({ pid }: { pid: NfProfileId }) {
 
       {/* CONTACT */}
       <section id="contact" className="px-4 sm:px-14 pt-4 pb-12">
-        <h2 className="font-display text-3xl tracking-wide mb-1">Who&apos;s watching?</h2>
+        <h2 className="nf-sans text-2xl sm:text-3xl mb-1">Who&apos;s watching?</h2>
         <p className="text-white/55 mb-6 text-sm">Pick a profile to get in touch{ok(profile.availability) ? ` · ${profile.availability}` : ""}.</p>
         <NfContactTiles />
       </section>

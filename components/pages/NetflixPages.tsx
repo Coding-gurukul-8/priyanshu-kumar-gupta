@@ -43,7 +43,7 @@ function About() {
 
       {settings.sections.stats && stats.length > 0 && (
         <section className="px-4 sm:px-14 py-8">
-          <h2 className="font-display text-[26px] tracking-wide mb-3">Top 10 numbers in India today</h2>
+          <h2 className="nf-sans text-[20px] sm:text-[22px] mb-3">Top 10 numbers in India today</h2>
           <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
             {stats.map((s, i) => {
               const pic = tileImg(tileKey.stat(s.label));
@@ -64,7 +64,7 @@ function About() {
       <section className="px-4 sm:px-14 py-10 grid lg:grid-cols-[1.4fr_0.6fr] gap-10">
         <div>
           <div className="flex items-end justify-between mb-3">
-            <h2 className="font-display text-[26px] tracking-wide">Episodes</h2>
+            <h2 className="nf-sans text-[20px] sm:text-[22px]">Episodes</h2>
             <span className="text-sm text-white/55">Season 1 · Education</span>
           </div>
           <ol className="border-t border-white/15">
@@ -101,7 +101,7 @@ function Categories() {
   const { tileImg } = useTileImages();
   return (
     <div className="pt-24 sm:pt-28 pb-16">
-      <h1 className="font-display text-4xl sm:text-5xl tracking-wide px-4 sm:px-14 mb-6">Browse by category</h1>
+      <h1 className="nf-sans text-3xl sm:text-4xl px-4 sm:px-14 mb-6">Browse by category</h1>
       {skills.map((s, r) => (
         <div key={s.id} className="mb-6">
           <p className="text-sm text-white/55 px-4 sm:px-14 mb-1 max-w-2xl">{s.description}</p>
@@ -110,13 +110,13 @@ function Categories() {
               /* your picture for this exact tile wins, then the skill group's picture, else the colour */
               const pic = tileImg(tileKey.tag(t)) || s.image;
               return (
-                <div key={t} className="nf-genre flex-none w-44 h-28 rounded-[4px] p-3 flex items-end font-display text-2xl tracking-wide cursor-default" style={{ background: GRADS[(r + i) % GRADS.length], ...(pic ? tilePictureStyle(pic) : {}) }}>{t}</div>
+                <div key={t} className="nf-genre flex-none w-44 h-28 rounded-[4px] p-3 flex items-end nf-sans text-xl cursor-default" style={{ background: GRADS[(r + i) % GRADS.length], ...(pic ? tilePictureStyle(pic) : {}) }}>{t}</div>
               );
             })}
           </NfRow>
         </div>
       ))}
-      <h2 className="font-display text-[26px] tracking-wide px-4 sm:px-14 mb-4 mt-4">Top picks for you</h2>
+      <h2 className="nf-sans text-[20px] sm:text-[22px] px-4 sm:px-14 mb-4 mt-4">Top picks for you</h2>
       <div className="px-4 sm:px-14 grid md:grid-cols-2 gap-x-10 gap-y-8">
         {groups.map(([cat, items]) => (
           <div key={cat}>
@@ -154,7 +154,7 @@ function Releases() {
   return (
     <div className="pt-24 sm:pt-28 pb-16 px-4 sm:px-14">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-2">
-        <h1 className="font-display text-4xl sm:text-5xl tracking-wide">New Releases</h1>
+        <h1 className="nf-sans text-3xl sm:text-4xl">New Releases</h1>
         <label className="flex items-center gap-2 text-sm text-white/60">Sort by
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-black border border-white/40 text-white text-sm px-3 py-1.5 outline-none cursor-pointer">
             <option value="rec">Suggestions for you</option><option value="new">Year</option><option value="az">A to Z</option>
@@ -195,7 +195,7 @@ function Photos() {
   }, [open, all.length]);
   return (
     <div className="pt-24 sm:pt-28 pb-16 px-4 sm:px-14">
-      <h1 className="font-display text-4xl sm:text-5xl tracking-wide mb-2">Photos</h1>
+      <h1 className="nf-sans text-3xl sm:text-4xl mb-2">Photos</h1>
       <p className="text-white/55 mb-8">{all.length ? `${all.length} moments · tap a poster to view` : "No photos yet."}</p>
       {all.length === 0 ? (
         <p className="text-white/55 max-w-md">Add pictures in <b>/edit → Photos → Netflix</b> and they will show up here as a poster wall.</p>
@@ -238,7 +238,7 @@ function MyList({ list }: { list: ReturnType<typeof useMyList> }) {
   const saved = projects.filter((p) => list.ids.includes(p.id));
   return (
     <div className="pt-24 sm:pt-28 pb-16 px-4 sm:px-14">
-      <h1 className="font-display text-4xl sm:text-5xl tracking-wide mb-6">My List</h1>
+      <h1 className="nf-sans text-3xl sm:text-4xl mb-6">My List</h1>
       {saved.length === 0 ? (
         <div className="mb-12 max-w-md border border-dashed border-white/20 rounded p-6">
           <p className="text-white/60 mb-3">Nothing here yet. Tap <b>+</b> on any title to save it.</p>
@@ -249,11 +249,11 @@ function MyList({ list }: { list: ReturnType<typeof useMyList> }) {
           {saved.map((p, i) => <NfCard key={p.id} p={p} variant="grid" index={i} />)}
         </div>
       )}
-      <h2 className="font-display text-3xl tracking-wide mb-1">Who&apos;s watching?</h2>
+      <h2 className="nf-sans text-2xl sm:text-3xl mb-1">Who&apos;s watching?</h2>
       <p className="text-white/55 mb-6">Pick a profile to get in touch — {profile.availability.toLowerCase()}.</p>
       <div className="mb-12"><NfContactTiles /></div>
       <div className="max-w-lg">
-        <h3 className="font-display text-2xl tracking-wide mb-3">Send a message</h3>
+        <h3 className="nf-sans text-xl mb-3">Send a message</h3>
         <MailForm inputClass="w-full bg-[#333] rounded-[4px] px-4 py-3 text-sm outline-none focus:bg-[#454545]" btnClass="px-8 py-3 rounded-[4px] font-bold cursor-pointer" btnStyle={{ background: RED }} />
       </div>
     </div>

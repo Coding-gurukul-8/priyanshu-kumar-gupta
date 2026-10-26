@@ -98,9 +98,9 @@ function NetflixPanel({ v, close, calm }: PanelProps) {
       <motion.div role="dialog" aria-modal="true" aria-label={v.title}
         initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 20 }} transition={{ duration: 0.38, ease: EASE }}
-        onClick={stop} className="relative mx-auto max-w-3xl min-h-full sm:min-h-0 overflow-hidden"
+        onClick={stop} className="relative mx-auto max-w-[850px] min-h-full sm:min-h-0 overflow-hidden"
         style={{ background: "#181818", color: "#fff", borderRadius: 6, boxShadow: "0 28px 90px rgba(0,0,0,.85)" }}>
-        <div className="relative h-64 sm:h-[22rem] overflow-hidden">
+        <div className="relative aspect-[4/3] sm:aspect-video overflow-hidden">
           <div className="nf-kb absolute inset-0"><NfArt p={{ id: v.id ?? 0, title: v.title, image: v.image }} i={1} text={false} /></div>
           <div className="absolute inset-0" style={{ background: "linear-gradient(0deg,#181818 2%,rgba(24,24,24,.25) 60%,rgba(0,0,0,.4))" }} />
           <button type="button" onClick={close} aria-label="Close" autoFocus
@@ -133,7 +133,7 @@ function NetflixPanel({ v, close, calm }: PanelProps) {
             {v.body && <p className="text-sm leading-relaxed mb-5 whitespace-pre-line" style={{ color: "#d2d2d2" }}>{v.body}</p>}
             {v.bullets.length > 0 && (
               <>
-                {v.isProject && <h3 className="font-display text-2xl tracking-wide mb-1">Episodes</h3>}
+                {v.isProject && <h3 className="nf-sans text-xl mb-1">Episodes</h3>}
                 <ol className="mb-2">
                   {v.bullets.map((b, i) => (
                     <motion.li key={`${v.title}-${i}`} initial={calm ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.07, duration: 0.4, ease: EASE }}
@@ -152,7 +152,7 @@ function NetflixPanel({ v, close, calm }: PanelProps) {
           </div>
           {related.length > 0 && (
             <div className="sm:col-span-2 mt-2">
-              <h3 className="font-display text-2xl tracking-wide mb-3">More Like This</h3>
+              <h3 className="nf-sans text-xl mb-3">More Like This</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {related.map((r, i) => (
                   <div key={r.id} className="rounded-[4px] overflow-hidden flex flex-col" style={{ background: "#2f2f2f" }}>
@@ -170,6 +170,14 @@ function NetflixPanel({ v, close, calm }: PanelProps) {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+          {v.isProject && (
+            <div className="sm:col-span-2 mt-2 text-[13px] leading-relaxed" style={{ color: "#777" }}>
+              <h3 className="nf-sans text-xl mb-3 text-white">About <b>{v.title.split(/\s+[—–-]\s+/)[0]}</b></h3>
+              {v.facts.map(([k, val]) => <p key={k} className="mb-1">{k}: <span style={{ color: "#d2d2d2" }}>{val}</span></p>)}
+              {v.chips.length > 0 && <p className="mb-1">Genres: <span style={{ color: "#d2d2d2" }}>{v.chips.join(", ")}</span></p>}
+              <p>Maturity rating: <span className="nf-rate align-middle">A+</span> <span style={{ color: "#d2d2d2" }}>Suitable for recruiters, clients and friends</span></p>
             </div>
           )}
         </div>

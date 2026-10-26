@@ -123,7 +123,7 @@ export function ProfileGate() {
       <div className="min-h-[70vh] grid place-items-center px-6 pb-16 text-center">
         <div>
           <motion.h1 initial={calm ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-            className="font-display tracking-wide mb-8 sm:mb-12" style={{ fontSize: "clamp(2.4rem,6vw,3.8rem)" }}>Who&apos;s watching?</motion.h1>
+            className="mb-8 sm:mb-12" style={{ fontSize: "clamp(2rem,4.6vw,3.5rem)", fontWeight: 500 }}>Who&apos;s watching?</motion.h1>
           <div className="flex flex-wrap justify-center gap-5 sm:gap-8 max-w-3xl mx-auto">
             {NF_PROFILES.map((p, i) => (
               <motion.button key={p.id} type="button" onClick={() => pick(p.id)} autoFocus={i === 0}
@@ -137,7 +137,8 @@ export function ProfileGate() {
               </motion.button>
             ))}
           </div>
-          <p className="mt-10 text-sm text-white/45 max-w-sm mx-auto">Pick a profile and the Play button goes straight to what you came for. You can switch any time from the avatar in the corner.</p>
+          <a href="/edit" className="inline-block mt-12 border border-white/45 text-white/60 hover:text-white hover:border-white tracking-[0.18em] text-xs sm:text-sm uppercase px-6 py-2.5 transition-colors">Manage Profiles</a>
+          <p className="mt-6 text-sm text-white/40 max-w-sm mx-auto">Pick a profile and the Play button goes straight to what you came for. Switch any time from the avatar in the corner.</p>
         </div>
       </div>
     </div>
@@ -154,12 +155,11 @@ const NAV: { label: string; page: SitePage }[] = [
   { label: "My List", page: "contact" },
 ];
 
-interface Hit { kind: string; label: string; run: () => void }
 interface Note { tag: string; text: string; run: () => void; image?: string | null; project?: boolean }
 
 export function NetflixHeader() {
   const { page, openPage, switchCompany, openGame, muted, toggleMute } = useApp();
-  const { data: { profile, projects, skills, experience } } = usePortfolioData();
+  const { data: { profile, projects } } = usePortfolioData();
   const { openProject } = useDetail();
   const { id: pid, set: setPid, clear: clearPid } = useNfProfile();
   const scrolled = useScrolled(24);
@@ -183,27 +183,6 @@ export function NetflixHeader() {
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
   }, []);
 
-  const goHomeTo = useCallback((id: string) => {
-    setMenu(null);
-    const scroll = () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (page === "home") scroll(); else { openPage("home"); window.setTimeout(scroll, 700); }
-  }, [page, openPage]);
-
-  const hits = useMemo<Hit[]>(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    const out: Hit[] = [];
-    projects.forEach((p) => { if ([p.title, p.description, p.role ?? "", ...p.tags].join(" ").toLowerCase().includes(t)) out.push({ kind: "Title", label: p.title, run: () => openProject(p.id) }); });
-    skills.forEach((s) => {
-      if (s.title.toLowerCase().includes(t)) out.push({ kind: "Category", label: s.title, run: () => openPage("skills") });
-      s.tags.forEach((tag) => { if (tag.toLowerCase().includes(t)) out.push({ kind: "Genre", label: tag, run: () => openPage("skills") }); });
-    });
-    experience.forEach((e) => { if (`${e.role} ${e.org}`.toLowerCase().includes(t)) out.push({ kind: "Continue Watching", label: `${e.role} · ${e.org}`, run: () => goHomeTo("experience") }); });
-    return out.slice(0, 7);
-  }, [q, projects, skills, experience, openProject, openPage, goHomeTo]);
-
-  const runHit = (h: Hit) => { h.run(); setQ(""); setSOpen(false); };
-
   const notes = useMemo<Note[]>(() => {
     const n: (Note | null)[] = [
       projects[0] ? { tag: "New arrival", text: projects[0].title, run: () => openProject(projects[0].id), image: projects[0].image, project: true } : null,
@@ -219,8 +198,8 @@ export function NetflixHeader() {
 
   return (
     <>
-      <header className="nf-nav fixed top-0 inset-x-0 z-[300]" data-solid={scrolled || menu ? "1" : "0"}>
-        <div className="flex items-center gap-3 sm:gap-6 px-4 sm:px-14 h-14 sm:h-[68px]">
+      <header className="nf-nav fixed top-0 inset-x-0 z-[300]" data-solid={scrolled || menu || (sOpen && q.trim()) ? "1" : "0"}>
+        <div className="relative z-[260] flex items-center gap-3 sm:gap-6 px-4 sm:px-14 h-14 sm:h-[68px]">
           <button type="button" onClick={() => openPage("home")} className="font-display text-[22px] sm:text-3xl tracking-wide cursor-pointer leading-none shrink-0" style={{ color: NF_RED }} aria-label="Home">{profile.firstName.toUpperCase()}</button>
 
           <nav className="hidden md:flex items-center gap-5 text-[13.5px]" aria-label="Browse">
@@ -249,22 +228,11 @@ export function NetflixHeader() {
                 {sOpen && (
                   <>
                     <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Titles, skills, genres"
-                      onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) runHit(hits[0]); }}
                       className="nf-input bg-transparent outline-none text-sm px-1.5 w-full min-w-0 placeholder:text-white/45" aria-label="Search the portfolio" />
                     {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="nf-icon shrink-0"><Ico n="close" size={16} /></button>}
                   </>
                 )}
               </div>
-              {sOpen && q.trim() && (
-                <div className="nf-menu right-0 max-sm:inset-x-0 sm:w-[340px]" role="listbox" aria-label="Search results">
-                  {hits.length === 0 ? <p className="px-4 py-3 text-sm text-white/55">Your search for “{q.trim()}” did not match anything. Try a project, skill or tool.</p>
-                    : hits.map((h, i) => (
-                      <button key={i} type="button" role="option" aria-selected={false} onClick={() => runHit(h)} className="nf-menu-item items-baseline justify-between gap-3">
-                        <span className="truncate">{h.label}</span><span className="text-[10px] uppercase tracking-wider text-white/40 shrink-0">{h.kind}</span>
-                      </button>
-                    ))}
-                </div>
-              )}
             </div>
 
             <span className="hidden sm:block"><button type="button" onClick={openGame} className="nf-icon" aria-label="Play Binge Run" title="Binge Run"><Ico n="game" size={22} /></button></span>
@@ -313,8 +281,43 @@ export function NetflixHeader() {
           </div>
         </div>
       </header>
+      {sOpen && q.trim() && <NfSearch q={q} onPick={(t) => { setQ(t); inputRef.current?.focus(); }} />}
       <NfToast />
     </>
+  );
+}
+
+/* ── search results page (a grid of titles, like Netflix's search) ─────────────────────────── */
+function NfSearch({ q, onPick }: { q: string; onPick: (t: string) => void }) {
+  const { data: { projects, skills, experience } } = usePortfolioData();
+  const t = q.trim().toLowerCase();
+  const found = projects.filter((p) => [p.title, p.description, p.role ?? "", ...p.tags].join(" ").toLowerCase().includes(t));
+  const chips = Array.from(new Set([...found.flatMap((p) => p.tags), ...skills.flatMap((s) => s.tags).filter((x) => x.toLowerCase().includes(t))])).filter((c) => c.toLowerCase() !== t).slice(0, 8);
+  const roles = experience.filter((e) => `${e.role} ${e.org}`.toLowerCase().includes(t));
+  return (
+    <div className="fixed inset-x-0 bottom-0 top-14 sm:top-[68px] z-[250] overflow-y-auto" style={{ background: "#141414" }}>
+      <div className="px-4 sm:px-14 pt-6 pb-28">
+        {found.length > 0 ? (
+          <>
+            {chips.length > 0 && (
+              <p className="text-sm text-white/50 mb-6 flex flex-wrap gap-x-4 gap-y-2"><span>Explore titles related to:</span>
+                {chips.map((c) => <button key={c} type="button" onClick={() => onPick(c)} className="text-white/85 hover:underline cursor-pointer">{c}</button>)}
+              </p>
+            )}
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-x-1 gap-y-8 sm:gap-y-10">
+              {found.map((p, i) => <NfCard key={p.id} p={p} variant="grid" index={i} />)}
+            </div>
+          </>
+        ) : (
+          <div className="max-w-xl mx-auto pt-12 text-white/75">
+            <p className="text-lg mb-4">Your search for “{q.trim()}” did not have any matches.</p>
+            <p className="text-sm text-white/45 mb-2">Suggestions:</p>
+            <ul className="list-disc pl-5 text-sm text-white/60 space-y-1"><li>Try different keywords</li><li>Looking for a project, skill or tool? Try a genre like “React” or “Python”</li></ul>
+          </div>
+        )}
+        {roles.length > 0 && <p className="mt-10 text-sm text-white/55">Also in Continue Watching: {roles.map((e) => `${e.role} · ${e.org}`).join(", ")}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -378,7 +381,7 @@ export function NfRow({ id, title, badge, onExplore, exploreLabel = "Explore All
   return (
     <section id={id} className="nf-row relative mb-1 sm:mb-3">
       <div className="flex items-end justify-between px-4 sm:px-14 mb-1.5 sm:mb-2">
-        <h2 className="nf-row-title font-display text-[22px] sm:text-[26px] tracking-wide flex items-center gap-2.5">
+        <h2 className="nf-row-title nf-sans flex items-center gap-2.5">
           {badge}<span>{title}</span>
           {onExplore && <button type="button" onClick={onExplore} className="nf-explore text-xs font-sans font-bold tracking-normal cursor-pointer">{exploreLabel} <Ico n="right" size={13} className="inline -mt-0.5" /></button>}
         </h2>
@@ -390,7 +393,7 @@ export function NfRow({ id, title, badge, onExplore, exploreLabel = "Explore All
       </div>
       <div className="relative">
         {!st.atStart && <button type="button" onClick={() => by(-1)} aria-label="Scroll left" className="nf-handle left-0"><Ico n="left" size={30} /></button>}
-        <div ref={ref} onScroll={measure} className="nf-scroll flex gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-14">{children}</div>
+        <div ref={ref} onScroll={measure} className="nf-scroll flex gap-1 overflow-x-auto no-scrollbar px-4 sm:px-14">{children}</div>
         {!st.atEnd && <button type="button" onClick={() => by(1)} aria-label="Scroll right" className="nf-handle right-0"><Ico n="right" size={30} /></button>}
       </div>
     </section>
@@ -398,7 +401,7 @@ export function NfRow({ id, title, badge, onExplore, exploreLabel = "Explore All
 }
 
 /* ── a project card that opens up on hover (tap opens More Info on touch screens) ─────────── */
-export function NfCard({ p, variant = "row", index = 0 }: { p: Project; variant?: "row" | "grid"; index?: number }) {
+export function NfCard({ p, variant = "row", index = 0, tag }: { p: Project; variant?: "row" | "grid"; index?: number; tag?: string }) {
   const list = useMyList();
   const likes = useLikes();
   const { openProject } = useDetail();
@@ -411,6 +414,7 @@ export function NfCard({ p, variant = "row", index = 0 }: { p: Project; variant?
         <button type="button" onClick={() => openProject(p.id)} className="nf-thumb" aria-label={`${p.title}: more info`}>
           <span className="absolute inset-0 block"><NfArt p={p} i={index} /></span>
           <span className="absolute top-1.5 left-2 font-display text-lg leading-none" style={{ color: NF_RED, textShadow: "0 1px 4px rgba(0,0,0,.8)" }} aria-hidden>P</span>
+          {tag && <span className="absolute left-1/2 -translate-x-1/2 bottom-2 whitespace-nowrap text-[10px] font-bold px-1.5 py-[3px] rounded-[2px] text-white" style={{ background: NF_RED }}>{tag}</span>}
           {p.image && <span className="nf-thumb-title absolute inset-x-0 bottom-0 px-2.5 pb-2 pt-8 text-left text-[13px] font-bold leading-tight">{p.title}</span>}
         </button>
         <div className="nf-info">
