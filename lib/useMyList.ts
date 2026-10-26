@@ -18,12 +18,15 @@ export function useMyList() {
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
   }, []);
-  const toggle = useCallback((id: number) => {
+  /** `quiet` skips the "Added to My List" toast (used by its own Undo button). */
+  const toggle = useCallback((id: number, quiet = false) => {
     const cur = read();
-    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    const added = !cur.includes(id);
+    const next = added ? [...cur, id] : cur.filter((x) => x !== id);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     setIds(next);
     window.dispatchEvent(new Event(EVT));
+    if (!quiet) window.dispatchEvent(new CustomEvent("nf_mylist_toast", { detail: { id, added } }));
   }, []);
   return { ids, toggle };
 }

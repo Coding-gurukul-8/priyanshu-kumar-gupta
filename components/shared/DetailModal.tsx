@@ -1,6 +1,6 @@
 "use client";
 
-import { CSSProperties, ReactNode, useEffect } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useDetail } from "@/lib/DetailContext";
 import { useApp } from "@/lib/AppContext";
@@ -8,6 +8,9 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { CompanyId, EducationItem, Project } from "@/lib/types";
 import { ProjectThumb } from "./Avatar";
 import { SocialIcon } from "./SocialIcon";
+import { useMyList } from "@/lib/useMyList";
+import { matchOf, useLikes } from "@/lib/useNetflix";
+import { HdBox, Ico, NF_GREEN, NF_RED, NfArt, Rated, RoundBtn } from "./NetflixBits";
 
 const ok = (u?: string | null) => !!u && u.trim() !== "" && u.trim() !== "#";
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -15,6 +18,8 @@ const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 /* ---------- one normalised view of an education entry or a project ---------- */
 interface View {
+  /** Project id (only for projects); used by the Netflix panel for My List and "More Like This". */
+  id?: number;
   isProject: boolean;
   title: string;
   eyebrow: string;
@@ -46,7 +51,7 @@ function viewOfProject(proj: Project): View {
   if (ok(proj.github)) actions.push({ label: "Source code", href: proj.github!, primary: actions.length === 0, github: true });
   if (ok(proj.link) && actions.length === 0) actions.push({ label: "Open link", href: proj.link, primary: true });
   return {
-    isProject: true, title: proj.title, eyebrow: [proj.role?.trim(), proj.year, proj.status].filter(Boolean).join(" · "), subtitle: "",
+    id: proj.id, isProject: true, title: proj.title, eyebrow: [proj.role?.trim(), proj.year, proj.status].filter(Boolean).join(" · "), subtitle: "",
     facts: facts([["Role", proj.role?.trim()], ["Year", proj.year], ["Status", proj.status]]),
     body: proj.description, bullets: clean(proj.highlights), chips: clean(proj.tags), image: proj.image, actions,
   };
@@ -65,55 +70,108 @@ function NoDetails({ v, style }: { v: View; style?: CSSProperties }) {
 }
 
 /* =====================================================================
-   NETFLIX: "More Info" title card. Zooms up from the middle, poster header,
-   episode-style list.
+   NETFLIX: "More Info" title card. Zooms up from the middle; hero with Play, My List and
+   thumbs up; episode-style highlights; "More Like This" for projects.
    ===================================================================== */
 function NetflixPanel({ v, close, calm }: PanelProps) {
+  const { data: { projects } } = usePortfolioData();
+  const { openProject } = useDetail();
+  const list = useMyList();
+  const likes = useLikes();
+  const box = useRef<HTMLDivElement>(null);
+  /* jumping to another title in "More Like This" starts that title at the top */
+  useEffect(() => { box.current?.scrollTo({ top: 0 }); }, [v.id, v.title]);
+
+  const pid = v.isProject ? v.id : undefined;
+  const inList = pid !== undefined && list.ids.includes(pid);
+  const liked = pid !== undefined && likes.ids.includes(pid);
+  const related = pid === undefined ? [] : projects
+    .filter((p) => p.id !== pid)
+    .map((p) => ({ p, score: p.tags.filter((t) => v.chips.includes(t)).length }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map((x) => x.p);
+
   return (
-    <motion.div className="fixed inset-0 z-[500] overflow-y-auto sm:p-10" style={{ background: "rgba(0,0,0,.78)" }}
+    <motion.div ref={box} className="fixed inset-0 z-[500] overflow-y-auto sm:p-10" style={{ background: "rgba(0,0,0,.78)" }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
       <motion.div role="dialog" aria-modal="true" aria-label={v.title}
         initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: 50 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 20 }} transition={{ duration: 0.38, ease: EASE }}
         onClick={stop} className="relative mx-auto max-w-3xl min-h-full sm:min-h-0 overflow-hidden"
         style={{ background: "#181818", color: "#fff", borderRadius: 6, boxShadow: "0 28px 90px rgba(0,0,0,.85)" }}>
-        <div className="relative h-64 sm:h-80">
-          <ProjectThumb title={v.title} image={v.image} className="absolute inset-0" />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(0deg,#181818 2%,rgba(24,24,24,.2) 65%,rgba(0,0,0,.35))" }} />
+        <div className="relative h-64 sm:h-[22rem] overflow-hidden">
+          <div className="nf-kb absolute inset-0"><NfArt p={{ id: v.id ?? 0, title: v.title, image: v.image }} i={1} text={false} /></div>
+          <div className="absolute inset-0" style={{ background: "linear-gradient(0deg,#181818 2%,rgba(24,24,24,.25) 60%,rgba(0,0,0,.4))" }} />
           <button type="button" onClick={close} aria-label="Close" autoFocus
-            className="absolute top-4 right-4 w-9 h-9 rounded-full cursor-pointer" style={{ background: "#181818" }}>✕</button>
-          <div className="absolute left-6 right-6 bottom-6">
-            <h2 className="font-display font-black uppercase tracking-tight text-3xl sm:text-5xl leading-none mb-4">{v.title}</h2>
-            <div className="flex flex-wrap gap-2">
+            className="absolute top-4 right-4 w-9 h-9 rounded-full cursor-pointer grid place-items-center" style={{ background: "#181818" }}><Ico n="close" size={18} /></button>
+          <div className="absolute left-5 sm:left-10 right-5 sm:right-10 bottom-6">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.3em] text-white/70 mb-2"><span className="font-display text-xl leading-none tracking-normal" style={{ color: NF_RED }}>P</span>{v.isProject ? "PROJECT" : "EPISODE"}</p>
+            <h2 className="font-display tracking-wide text-3xl sm:text-5xl leading-[0.98] mb-4">{v.title}</h2>
+            <div className="flex flex-wrap items-center gap-2.5">
               {v.actions.map((a) => (
                 <a key={a.label} href={a.href} target="_blank" rel="noreferrer"
-                  className="px-5 py-2 font-bold text-sm rounded-[4px]" style={a.primary ? { background: "#fff", color: "#000" } : { background: "rgba(109,109,110,.7)" }}>
-                  {a.primary ? "▶ " : ""}{a.label}</a>
+                  className="flex items-center gap-2 px-5 sm:px-6 py-2 font-bold text-sm sm:text-base rounded-[4px] hover:opacity-80 transition-opacity" style={a.primary ? { background: "#fff", color: "#000" } : { background: "rgba(109,109,110,.7)" }}>
+                  {a.primary && <Ico n="play" size={20} />}{a.label}</a>
               ))}
+              {pid !== undefined && (
+                <>
+                  <RoundBtn label={inList ? "Remove from My List" : "Add to My List"} onClick={() => list.toggle(pid)} pressed={inList} size={38}><Ico n={inList ? "check" : "plus"} size={19} /></RoundBtn>
+                  <RoundBtn label={liked ? "Remove rating" : "I like this"} onClick={() => likes.toggle(pid)} pressed={liked} size={38}><Ico n="thumb" size={18} /></RoundBtn>
+                </>
+              )}
             </div>
           </div>
         </div>
-        <div className="px-6 pb-8 pt-2 grid sm:grid-cols-[1fr_200px] gap-6">
+        <div className="px-5 sm:px-10 pb-10 pt-2 grid sm:grid-cols-[1.7fr_1fr] gap-6 sm:gap-10">
           <div>
-            <p className="text-sm font-bold mb-3" style={{ color: "#46d369" }}>{v.eyebrow}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm font-bold mb-3">
+              {pid !== undefined && <span style={{ color: NF_GREEN }}>{matchOf(pid)}% Match</span>}
+              {pid !== undefined && <><Rated /><HdBox /></>}<span className="text-white/65 font-semibold">{v.eyebrow}</span>
+            </div>
             {v.subtitle && <p className="font-semibold mb-2">{v.subtitle}</p>}
             {v.body && <p className="text-sm leading-relaxed mb-5 whitespace-pre-line" style={{ color: "#d2d2d2" }}>{v.body}</p>}
             {v.bullets.length > 0 && (
-              <ol className="mb-2">
-                {v.bullets.map((b, i) => (
-                  <motion.li key={i} initial={calm ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.07, duration: 0.4, ease: EASE }}
-                    className="flex gap-4 items-start py-3 text-sm border-t" style={{ borderColor: "#404040" }}>
-                    <span className="text-2xl w-6 shrink-0" style={{ color: "#777" }}>{i + 1}</span><span style={{ color: "#d2d2d2" }}>{b}</span>
-                  </motion.li>
-                ))}
-              </ol>
+              <>
+                {v.isProject && <h3 className="font-display text-2xl tracking-wide mb-1">Episodes</h3>}
+                <ol className="mb-2">
+                  {v.bullets.map((b, i) => (
+                    <motion.li key={`${v.title}-${i}`} initial={calm ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.07, duration: 0.4, ease: EASE }}
+                      className="flex gap-4 items-start py-3 text-sm border-t" style={{ borderColor: "#404040" }}>
+                      <span className="text-2xl w-6 shrink-0 text-center" style={{ color: "#777" }}>{i + 1}</span><span style={{ color: "#d2d2d2" }}>{b}</span>
+                    </motion.li>
+                  ))}
+                </ol>
+              </>
             )}
             <NoDetails v={v} style={{ color: "#999" }} />
           </div>
-          <div className="text-xs space-y-3" style={{ color: "#777" }}>
+          <div className="text-[13px] space-y-3 leading-snug" style={{ color: "#777" }}>
             {v.facts.map(([k, val]) => <p key={k}>{k}: <span style={{ color: "#fff" }}>{val}</span></p>)}
             {v.chips.length > 0 && <p>{v.isProject ? "Genres" : "Subjects"}: <span style={{ color: "#fff" }}>{v.chips.join(", ")}</span></p>}
           </div>
+          {related.length > 0 && (
+            <div className="sm:col-span-2 mt-2">
+              <h3 className="font-display text-2xl tracking-wide mb-3">More Like This</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {related.map((r, i) => (
+                  <div key={r.id} className="rounded-[4px] overflow-hidden flex flex-col" style={{ background: "#2f2f2f" }}>
+                    <button type="button" onClick={() => openProject(r.id)} className="relative block aspect-video cursor-pointer text-left" aria-label={`${r.title}: more info`}>
+                      <span className="absolute inset-0 block"><NfArt p={r} i={i} /></span>
+                      {r.image && <span className="absolute inset-x-0 bottom-0 px-2 pb-1.5 pt-6 text-[12px] font-bold leading-tight" style={{ background: "linear-gradient(to top,rgba(0,0,0,.85),transparent)" }}>{r.title}</span>}
+                    </button>
+                    <div className="p-3 flex-1 flex flex-col">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2 text-[11px] font-bold"><span style={{ color: NF_GREEN }}>{matchOf(r.id)}% Match</span>{r.year && <span className="text-white/60 font-semibold">{r.year}</span>}</div>
+                        <RoundBtn label={list.ids.includes(r.id) ? "Remove from My List" : "Add to My List"} onClick={() => list.toggle(r.id)} pressed={list.ids.includes(r.id)} size={28}><Ico n={list.ids.includes(r.id) ? "check" : "plus"} size={14} /></RoundBtn>
+                      </div>
+                      <p className="text-[12px] leading-snug line-clamp-3" style={{ color: "#bcbcbc" }}>{r.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </motion.div>
     </motion.div>
