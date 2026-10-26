@@ -8,7 +8,8 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
 import { Reveal } from "@/components/shared/Reveal";
 import { TiltCard } from "@/components/shared/TiltCard";
-import { TextScramble } from "@/components/shared/TextScramble";
+import { useLite } from "@/lib/useLite";
+import { MetaFooter, MetaTopBar, PostFooter, PostHeader } from "@/components/shared/MetaBits";
 import { SoundType } from "@/lib/useSound";
 import { IconLabel } from "@/components/shared/SocialIcon";
 import { DetailLink } from "@/components/shared/DetailModal";
@@ -18,11 +19,8 @@ import { ThemeGallery } from "@/components/shared/ThemeGallery";
 const STORY_ICONS: Record<string,string> = {
   "data-science":"📊", "ai-ml":"🤖", "full-stack":"💻",
 };
-const STORY_GRADS = [
-  "conic-gradient(#1877F2,#7C3AED,#1877F2)",
-  "conic-gradient(#7C3AED,#F02C56,#7C3AED)",
-  "conic-gradient(#F02C56,#1877F2,#F02C56)",
-];
+const STORY_GRAD = "conic-gradient(from 200deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888,#f09433)"; // Instagram story ring
+
 
 function Post({
   title, body, tags, image, link, projectId, time, playSound,
@@ -30,83 +28,54 @@ function Post({
   title: string; body: string; tags?: string[]; image?: string | null;
   link?: string; projectId?: number; time: string; playSound: (t: SoundType) => void;
 }) {
-  const [liked, setLiked] = useState(false);
-  const [count, setCount] = useState(() => 12 + ((title.length * 7 + body.length) % 40));
   const { data: { profile } } = usePortfolioData();
 
   return (
-    <Reveal className="rounded-[22px] border mb-5 p-5" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
-      <div className="flex items-center gap-3 mb-3">
-        <Avatar shape="circle" className="w-10 h-10 flex-none" />
-        <div>
-          <p className="font-bold text-sm">{profile.fullName}</p>
-          <p className="text-xs" style={{ color:"var(--text-muted)" }}>{time} · 🌐</p>
-        </div>
+    <Reveal className="rounded-xl border mb-4 overflow-hidden" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+      <PostHeader name={profile.fullName} sub={`${time} · 🌐`} />
+      <div className="px-4 pb-3">
+        <h3 className="font-semibold text-[15px] mb-1">{projectId !== undefined ? <DetailLink project={projectId} className="hover:underline">{title}</DetailLink> : title}</h3>
+        <p className="text-[15px] leading-snug" style={{ color:"var(--text)" }}>{body}</p>
+        {tags && (
+          <p className="text-[15px] mt-1.5" style={{ color:"var(--accent)" }}>{tags.map(t => `#${t.replace(/[\s.]/g,"")}`).join(" ")}</p>
+        )}
       </div>
-      <h3 className="font-bold mb-1.5">{projectId !== undefined ? <DetailLink project={projectId} className="hover:underline">{title}</DetailLink> : title}</h3>
-      <p className="text-sm mb-3" style={{ color:"var(--text-muted)" }}>{body}</p>
-      {tags && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {tags.map(t => (
-            <span key={t} className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background:"var(--surface-2)" }}>
-              #{t.replace(/\s+/g,"")}
-            </span>
-          ))}
-        </div>
-      )}
       {image !== undefined && (
-        <ProjectThumb title={title} image={image} className="w-full h-48 rounded-xl mb-3" />
+        <ProjectThumb title={title} image={image} className="w-full h-56 sm:h-72" />
       )}
-      <div className="flex items-center justify-between border-t pt-3 mt-1" style={{ borderColor:"var(--border)" }}>
-        <motion.button
-          onClick={() => { setLiked(l => !l); setCount(c => c + (liked ? -1:1)); playSound("like"); }}
-          className="flex items-center gap-1.5 text-sm font-semibold"
-          whileTap={{ scale:1.3 }}>
-          {liked ? "❤️" : "🤍"} {count}
-        </motion.button>
-        <span className="text-sm" style={{ color:"var(--text-muted)" }}>💬 {Math.max(1, title.length % 15)}</span>
-        {link
-          ? <a href={link} className="text-sm font-semibold" style={{ color:"var(--accent)" }}>See the post →</a>
-          : <span className="text-sm" style={{ color:"var(--text-muted)" }}>↗ Share</span>}
-      </div>
+      {link && (
+        <a href={link} target="_blank" rel="noreferrer" className="flex items-center justify-between px-4 py-2.5 text-sm" style={{ background:"var(--surface-2)" }}>
+          <span className="truncate" style={{ color:"var(--text-muted)" }}>{link.replace(/^https?:\/\//,"").replace(/\/$/,"")}</span>
+          <span className="font-semibold shrink-0 ml-3" style={{ color:"var(--accent)" }}>See the post ↗</span>
+        </a>
+      )}
+      <PostFooter seed={title} onSound={() => playSound("like")} />
     </Reveal>
   );
 }
 
 export function MetaSite() {
   const { tileImg } = useTileImages();
-  const { switchCompany, openGame, playSound, go } = useApp();
+  const { openGame, playSound, go } = useApp();
   const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
   const showExperience = settings.sections.experience && experience.length > 0;
   const [following, setFollowing] = useState(false);
+  const lite = useLite();
 
   return (
     <div className="min-h-screen" style={{ background:"var(--bg)", color:"var(--text)" }}>
-      <nav className="sticky top-0 z-[100] px-6 py-3 flex items-center justify-between" style={{ background:"var(--accent)" }}>
-        <span className="font-display font-bold text-xl text-white lowercase">
-          <TextScramble text="priyanshu" trigger delay={0.1} />
-        </span>
-        <div className="hidden sm:flex items-center gap-1 text-sm font-semibold text-white">
-          {[["About","about"],["Highlights","skills"],["Posts","projects"],["Messenger","contact"]].map(([l,id]) => (
-            <button key={id} type="button" onClick={() => go(id)} className="px-3 py-1.5 rounded-full hover:bg-white/15 cursor-pointer">{l}</button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={openGame} className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-white">🎮</button>
-          <button onClick={switchCompany} className="text-xs font-bold bg-white/15 text-white rounded-full px-3 py-2">↺ Switch</button>
-        </div>
-      </nav>
+      <MetaTopBar current="home" />
 
       {/* PROFILE HEADER */}
       <header className="relative">
-        <div className="h-44 sm:h-56" style={{ background:"linear-gradient(135deg,var(--accent),var(--accent-2))" }}>
+        <div className="h-44 sm:h-56 max-w-2xl mx-auto sm:rounded-b-xl overflow-hidden" style={{ background:"linear-gradient(135deg,var(--accent),var(--accent-2))" }}>
           <Avatar shape="square" src={profile.coverSrc} className="w-full h-full opacity-30" />
         </div>
         <div className="max-w-2xl mx-auto px-6">
           <div className="-mt-14 flex items-end gap-4 mb-4">
             <Avatar shape="circle" className="w-28 h-28 border-4 border-[var(--bg)]" />
             <div className="pb-2 flex-1">
-              <h1 className="font-display font-bold text-2xl">{profile.fullName}</h1>
+              <h1 className="font-display font-bold text-2xl flex items-center gap-2">{profile.fullName}<svg viewBox="0 0 16 16" width="18" height="18" role="img" aria-label="Verified"><circle cx="8" cy="8" r="8" fill="#0866FF" /><path d="m4.6 8.3 2.1 2.1 4.6-4.7" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></h1>
               <p className="text-sm" style={{ color:"var(--text-muted)" }}>{profile.role}</p>
             </div>
           </div>
@@ -116,10 +85,10 @@ export function MetaSite() {
             <span className="px-2.5 py-1 rounded-full text-xs" style={{ background:"var(--surface)" }}>🟢 {profile.openTo}</span>
           </div>
           <div className="flex gap-3 mb-6">
-            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="flex-1 text-center font-bold px-4 py-2.5 rounded-lg" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.02 }}>Message</motion.a>
+            <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="flex-1 text-center font-semibold px-4 py-2 rounded-md" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.02 }}>💬 Message</motion.a>
             <motion.button
               onClick={() => { setFollowing(f => !f); playSound("like"); }}
-              className="flex-1 font-bold px-4 py-2.5 rounded-lg border"
+              className="flex-1 font-semibold px-4 py-2 rounded-md border"
               style={{ borderColor:"var(--border)", background: following ? "var(--surface-2)" : "transparent" }}
               whileHover={{ scale:1.02 }} whileTap={{ scale:0.97 }}>
               {following ? "✓ Following" : "+ Follow"}
@@ -131,12 +100,12 @@ export function MetaSite() {
       <div className="max-w-2xl mx-auto px-6">
         {/* STORY RINGS */}
         <div id="skills" className="flex gap-4 overflow-x-auto no-scrollbar py-4 mb-2">
-          {skills.map((s,i) => {
+          {skills.map((s) => {
             const pic = tileImg(tileKey.skill(s.id));
             return (
             <a key={s.id} href="#skills" onClick={(e) => { e.preventDefault(); go("skills"); }} className="flex-none flex flex-col items-center gap-1.5 w-20 text-center">
-              <span className="w-16 h-16 rounded-full p-[3px] flex" style={{ background: STORY_GRADS[i % STORY_GRADS.length] }}>
-                <span className="w-full h-full rounded-full flex items-center justify-center text-xl" style={{ background:"var(--surface)", ...(pic ? tileCoverStyle(pic) : {}) }}>
+              <span className="w-16 h-16 rounded-full p-[3px] flex" style={{ background: STORY_GRAD }}>
+                <span className="w-full h-full rounded-full flex items-center justify-center text-xl border-2" style={{ borderColor:"var(--bg)", background:"var(--surface)", ...(pic ? tileCoverStyle(pic) : {}) }}>
                   {pic ? null : (STORY_ICONS[s.id] ?? "⚡")}
                 </span>
               </span>
@@ -147,7 +116,7 @@ export function MetaSite() {
         </div>
 
         {/* COMPOSER — "What's on your mind?" doubles as quick navigation */}
-        <Reveal className="rounded-[22px] border p-4 mb-5" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+        <Reveal className="rounded-xl border p-4 mb-4" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
           <div className="flex items-center gap-3 mb-3">
             <Avatar shape="circle" className="w-10 h-10 flex-none" />
             <button type="button" onClick={() => go("contact")} className="flex-1 text-left text-sm rounded-full px-4 py-2.5 cursor-pointer" style={{ background:"var(--surface-2)", color:"var(--text-muted)" }}>
@@ -155,14 +124,14 @@ export function MetaSite() {
             </button>
           </div>
           <div className="flex items-center justify-around border-t pt-2 text-sm font-semibold" style={{ borderColor:"var(--border)" }}>
-            <button type="button" onClick={() => go("projects")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🖼️ Projects</button>
-            <button type="button" onClick={() => go("skills")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🏅 Highlights</button>
-            <button type="button" onClick={openGame} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/5">🎮 Play</button>
+            <button type="button" onClick={() => go("projects")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/10"><span style={{ color:"#45BD62" }}>🖼️</span> Projects</button>
+            <button type="button" onClick={() => go("skills")} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/10"><span style={{ color:"#F7B928" }}>🏅</span> Highlights</button>
+            <button type="button" onClick={openGame} className="px-3 py-1.5 rounded-lg cursor-pointer hover:bg-white/10"><span style={{ color:"#F3425F" }}>🎮</span> Play</button>
           </div>
         </Reveal>
 
         {/* PINNED ABOUT POST */}
-        <Reveal className="rounded-[22px] border p-5 mb-5" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+        <Reveal className="rounded-xl border p-5 mb-4" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
           <p className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color:"var(--accent)" }}>📌 Pinned · About</p>
           <p className="text-sm mb-2" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
           <p className="text-sm" style={{ color:"var(--text-muted)" }}>{profile.bioSecondary}</p>
@@ -179,15 +148,17 @@ export function MetaSite() {
           <>
         <h2 id="experience" className="font-display font-bold text-lg mb-3 pt-2">Experience</h2>
         {experience.map((e,i) => (
-          <TiltCard key={i}>
-            <Post title={`${e.role} at ${e.org}`} body={e.description} time={e.dates} playSound={playSound} />
-          </TiltCard>
+          lite
+            ? <Post key={i} title={`${e.role} at ${e.org}`} body={e.description} time={e.dates} playSound={playSound} />
+            : <TiltCard key={i}>
+                <Post title={`${e.role} at ${e.org}`} body={e.description} time={e.dates} playSound={playSound} />
+              </TiltCard>
         ))}
           </>
         )}
 
         {/* CONTACT */}
-        <div id="contact" className="rounded-[22px] border p-6 mb-10 text-center" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
+        <div id="contact" className="rounded-xl border p-6 mb-10 text-center" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
           <h2 className="font-display font-bold text-xl mb-2">Let&apos;s connect</h2>
           <p className="text-sm mb-5" style={{ color:"var(--text-muted)" }}>Open to internships, collabs, and interesting conversations.</p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -201,10 +172,7 @@ export function MetaSite() {
       <ThemeGallery place="home" />
       <ExtraSections />
 
-      <footer className="px-6 py-6 border-t text-center text-sm" style={{ borderColor:"var(--border)", color:"var(--text-muted)" }}>
-        <p className="mb-2">© {new Date().getFullYear()} {profile.fullName}</p>
-        <a href="/edit" className="text-xs font-bold opacity-50 hover:opacity-100 transition-opacity">✎ Edit</a>
-      </footer>
+      <MetaFooter phoneBar />
     </div>
   );
 }

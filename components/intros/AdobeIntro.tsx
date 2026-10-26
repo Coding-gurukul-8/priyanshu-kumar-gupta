@@ -10,6 +10,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 const MERGE_AT = 2.3;     // seconds: the tiles start travelling together
 const TRAVEL = 0.95;      // seconds the tiles take to line up into the name
 const DURATION = 5600;
+/** App-splash status lines [text, from, to] in seconds; they run while the tiles pop in, before the merge. */
+const STATUS: [string, number, number][] = [["Initializing…", 0.1, 0.95], ["Loading skills…", 0.95, 1.65], ["Reading projects…", 1.65, MERGE_AT]];
 
 /** "Priyanshu" -> ["Pr","iy","an","sh","u"]. Longer names use 3-letter chunks so there are never more than ~6 tiles. */
 function chunkName(name: string) {
@@ -63,6 +65,20 @@ export function AdobeIntro({ onComplete }: { onComplete: () => void }) {
         <div aria-hidden className="absolute left-0 top-0 whitespace-pre font-extrabold" style={{ visibility: "hidden", letterSpacing: "-0.02em" }}>
           {chunks.map((c, i) => <span key={i} ref={(el) => { rulers.current[i] = el; }} style={{ display: "inline-block" }}>{c}</span>)}
         </div>
+
+        {/* app-splash status line and progress bar (fades out as the tiles merge) */}
+        <motion.div aria-hidden className="absolute left-1/2" style={{ bottom: "13%", width: "min(70vw, 340px)", translateX: "-50%" }}
+          initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: MERGE_AT + 0.25, times: [0, 0.88, 1], ease: "linear" }}>
+          <div className="relative mb-2 text-center" style={{ height: 16, fontSize: 11, letterSpacing: "0.08em", color: "rgba(255,255,255,.55)" }}>
+            {STATUS.map(([label, from, to]) => (
+              <motion.span key={label} className="absolute inset-x-0" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }}
+                transition={{ delay: from, duration: to - from, times: [0, 0.2, 0.8, 1], ease: "linear" }}>{label}</motion.span>
+            ))}
+          </div>
+          <div className="overflow-hidden" style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,.14)" }}>
+            <motion.div className="h-full origin-left" style={{ background: "#fa0f00" }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: MERGE_AT, ease: [0.4, 0, 0.2, 1] }} />
+          </div>
+        </motion.div>
 
         {widths && (
           <div className="absolute left-1/2" style={{ top: "44%", width: 0, height: 0 }}>

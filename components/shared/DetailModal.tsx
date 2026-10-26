@@ -10,6 +10,8 @@ import { ProjectThumb } from "./Avatar";
 import { SocialIcon } from "./SocialIcon";
 import { useMyList } from "@/lib/useMyList";
 import { matchOf, useLikes } from "@/lib/useNetflix";
+import { PostFooter, PostHeader } from "./MetaBits";
+import { AdobeMark } from "./AdobeBits";
 import { HdBox, Ico, NF_GREEN, NF_RED, NfArt, Rated, RoundBtn } from "./NetflixBits";
 
 const ok = (u?: string | null) => !!u && u.trim() !== "" && u.trim() !== "#";
@@ -323,34 +325,36 @@ function AmazonPanel({ v, close, calm }: PanelProps) {
    ===================================================================== */
 function MetaPanel({ v, close, calm, author }: PanelProps) {
   return (
-    <motion.div className="fixed inset-0 z-[500] overflow-y-auto p-3 sm:p-10" style={{ background: "rgba(10,10,20,.7)" }}
+    <motion.div className="fixed inset-0 z-[500] overflow-y-auto p-3 sm:p-10" style={{ background: "rgba(0,0,0,.65)" }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
       <motion.article role="dialog" aria-modal="true" aria-label={v.title}
         initial={calm ? { opacity: 0 } : { opacity: 0, y: 140 }} animate={{ opacity: 1, y: 0 }} exit={calm ? { opacity: 0 } : { opacity: 0, y: 140 }}
         transition={{ type: "spring", stiffness: 260, damping: 28 }} onClick={stop}
-        className="relative mx-auto max-w-xl overflow-hidden" style={{ background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 18 }}>
-        <header className="flex items-center gap-3 p-4 pr-14">
-          <span className="w-10 h-10 rounded-full grid place-items-center font-bold text-white shrink-0" style={{ background: "linear-gradient(135deg,var(--accent),var(--accent-2))" }}>{author.slice(0, 1).toUpperCase()}</span>
-          <div className="min-w-0"><p className="font-bold text-sm leading-tight">{author}</p><p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>{v.eyebrow} · 🌐</p></div>
-          <button type="button" onClick={close} aria-label="Close" autoFocus className="absolute top-3 right-3 w-9 h-9 rounded-full cursor-pointer" style={{ background: "var(--surface-2)" }}>✕</button>
-        </header>
+        className="relative mx-auto max-w-xl overflow-hidden" style={{ background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 12 }}>
+        {/* Facebook post dialog: title bar with the close button, then the same post anatomy as the feed */}
+        <div className="relative h-14 grid place-items-center border-b" style={{ borderColor: "var(--border)" }}>
+          <p className="font-bold text-[17px]">{author.split(" ")[0]}&apos;s post</p>
+          <button type="button" onClick={close} aria-label="Close" autoFocus className="absolute top-2.5 right-3 w-9 h-9 rounded-full cursor-pointer" style={{ background: "var(--surface-2)" }}>✕</button>
+        </div>
+        <PostHeader name={author} sub={`${v.eyebrow} · 🌐`} />
         <div className="px-4 pb-3">
-          <h2 className="font-display font-bold text-xl mb-1">{v.title}</h2>
-          {v.subtitle && <p className="text-sm font-semibold mb-1">{v.subtitle}</p>}
-          {v.body && <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: "var(--text-muted)" }}>{v.body}</p>}
+          <h2 className="font-semibold text-[17px] mb-1">{v.title}</h2>
+          {v.subtitle && <p className="text-[15px] font-semibold mb-1">{v.subtitle}</p>}
+          {v.body && <p className="text-[15px] leading-snug whitespace-pre-line" style={{ color: "var(--text)" }}>{v.body}</p>}
         </div>
         <ProjectThumb title={v.title} image={v.image} className="h-56 sm:h-72 w-full" />
         <div className="p-4">
-          {v.bullets.length > 0 && <ul className="space-y-2 text-sm mb-3">{v.bullets.map((b, i) => (
+          {v.bullets.length > 0 && <ul className="space-y-2 text-[15px] mb-3">{v.bullets.map((b, i) => (
             <motion.li key={i} initial={calm ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.08 }}>👉 {b}</motion.li>))}</ul>}
-          {v.chips.length > 0 && <p className="text-sm mb-3" style={{ color: "var(--accent)" }}>{v.chips.map((c) => `#${c.replace(/\s+/g, "")}`).join(" ")}</p>}
+          {v.chips.length > 0 && <p className="text-[15px] mb-3" style={{ color: "var(--accent)" }}>{v.chips.map((c) => `#${c.replace(/\s+/g, "")}`).join(" ")}</p>}
           {v.facts.length > 0 && <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>{v.facts.map(([k, val]) => `${k}: ${val}`).join(" · ")}</p>}
           <NoDetails v={v} style={{ color: "var(--text-muted)" }} />
         </div>
-        <div className="grid border-t" style={{ borderColor: "var(--border)", gridTemplateColumns: `repeat(${Math.max(v.actions.length, 1)},1fr)` }}>
+        <PostFooter seed={v.title} />
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(v.actions.length, 1)},1fr)` }}>
           {v.actions.length ? v.actions.map((a) => (
-            <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className="py-3 text-center text-sm font-semibold transition-colors hover:bg-white/5" style={{ color: a.primary ? "var(--accent)" : "var(--text-muted)" }}>
-              {a.github ? "💻 " : "👍 "}{a.label}</a>
+            <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className="py-3 text-center text-sm font-semibold transition-colors hover:bg-white/10" style={{ color: a.primary ? "var(--accent)" : "var(--text-muted)" }}>
+              {a.github ? "💻 " : "↗ "}{a.label}</a>
           )) : <button type="button" onClick={close} className="py-3 text-sm font-semibold cursor-pointer" style={{ color: "var(--text-muted)" }}>Close</button>}
         </div>
       </motion.article>
@@ -377,7 +381,7 @@ function AdobePanel({ v, close, calm, nav }: PanelProps) {
       exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.96 }} transition={{ duration: 0.34, ease: EASE }}>
       {/* title bar: app mark, Education / Projects toggle, close */}
       <div className="flex items-center gap-2 px-3 h-11 shrink-0 sticky top-0 z-10" style={{ background: "#121212", borderBottom: "1px solid #333" }}>
-        <span className="w-6 h-6 rounded grid place-items-center text-[11px] font-extrabold" style={{ background: "#FA0F00" }}>A</span>
+        <AdobeMark size={24} />
         {nav ? (
           <div role="tablist" aria-label="Show" className="flex rounded overflow-hidden text-xs font-bold" style={{ background: "#2c2c2c", border: "1px solid #3d3d3d" }}>
             {([["education", "Education", nav.counts.education], ["project", "Projects", nav.counts.project]] as const).map(([k, label, count]) => (

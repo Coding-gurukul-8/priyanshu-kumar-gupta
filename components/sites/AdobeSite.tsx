@@ -1,99 +1,85 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useApp } from "@/lib/AppContext";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
-import { Reveal } from "@/components/shared/Reveal";
+import { useLite } from "@/lib/useLite";
+import { Avatar } from "@/components/shared/Avatar";
 import { ExtraSections } from "@/components/shared/ExtraSections";
-import { DetailLink } from "@/components/shared/DetailModal";
 import { ThemeGallery } from "@/components/shared/ThemeGallery";
-import { tileKey, useTileImages } from "@/lib/useTileImages";
-import { AdobeMark, AppIcon, codeOf } from "@/components/shared/AdobeBits";
-import { stripName } from "@/components/pages/common";
+import { AdobeMark } from "@/components/shared/AdobeBits";
+import { AdobeFooter, AdobeHead, AdobeHeroArt, AdobeNav, AppCards, AppMarquee, FilesBrowser, FireflyPrompt } from "@/components/shared/AdobeUI";
+import { ok } from "@/components/pages/common";
 
-/* Home = the Creative Cloud launcher: skills as app icons, projects as "Recent files". */
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/* Home = Creative Cloud: a Firefly-gradient hero with a typed prompt, the app launcher, recent files. */
 export function AdobeSite() {
-  const { switchCompany, openGame, go, openPage } = useApp();
-  const { data: { profile, skills, projects } } = usePortfolioData();
-  const { tileImg } = useTileImages();
+  const { openPage } = useApp();
+  const { data: { profile, projects } } = usePortfolioData();
+  const lite = useLite();
+
+  const phrases = useMemo(() => {
+    const roles = profile.role.split(/[·|,]/).map((r) => r.trim()).filter(Boolean);
+    return roles.length ? roles : [profile.role];
+  }, [profile.role]);
+  const words = profile.fullName.split(" ").filter(Boolean);
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg)" }}>
-      <nav className="sticky top-0 z-[100] border-b backdrop-blur" style={{ borderColor: "var(--border)", background: "color-mix(in srgb,var(--bg) 85%,transparent)" }}>
-        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-4">
-          <span className="flex items-center gap-2 font-bold"><AdobeMark size={28} />{profile.firstName}</span>
-          <div className="hidden sm:flex items-center gap-6 text-sm font-semibold ml-6" style={{ color: "var(--text-muted)" }}>
-            {[["About", "about"], ["Tools", "skills"], ["Files", "projects"], ["Contact", "contact"]].map(([l, p]) => (
-              <a key={p} href={`#${p}`} onClick={(e) => { e.preventDefault(); openPage(p as "about"); }} className="hover:text-white transition-colors">{l}</a>
-            ))}
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={openGame} aria-label="Play a game" className="w-9 h-9 rounded-full border grid place-items-center cursor-pointer" style={{ borderColor: "var(--border)" }}>🎮</button>
-            <button type="button" onClick={switchCompany} className="text-xs font-bold border rounded-full px-3 py-2 cursor-pointer" style={{ borderColor: "var(--border)" }}>↺ Switch</button>
-          </div>
-        </div>
-      </nav>
+    <div className={`min-h-screen ${lite ? "ad-lite" : ""}`} style={{ background: "var(--bg)" }}>
+      <AdobeNav />
 
-      <header className="relative px-6 pt-16 pb-20 overflow-hidden">
-        <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(circle at 80% 10%, rgba(250,15,0,.22), transparent 45%), radial-gradient(circle at 10% 90%, rgba(49,168,255,.12), transparent 40%)" }} />
-        <div className="relative max-w-6xl mx-auto grid md:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
+      <header className="relative px-6 pt-14 pb-20 sm:pt-20 overflow-hidden">
+        <div className="ad-aurora" aria-hidden><i className="ad-blob b1" /><i className="ad-blob b2" /><i className="ad-blob b3" /><i className="ad-blob b4" /></div>
+        <div className="ad-grid" aria-hidden />
+        <div className="relative max-w-6xl mx-auto grid md:grid-cols-[1.15fr_0.85fr] gap-12 items-center">
           <div>
-            <p className="text-xs font-bold tracking-[0.2em] uppercase mb-4" style={{ color: "var(--accent)" }}>Creative Cloud · {profile.status}</p>
-            <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="font-display font-extrabold leading-[1.02] tracking-tight mb-3" style={{ fontSize: "clamp(2.6rem,7vw,4.6rem)" }}>{profile.fullName}</motion.h1>
-            <p className="font-semibold mb-5" style={{ color: "var(--text-muted)", fontSize: "clamp(1rem,2vw,1.2rem)" }}>{profile.role}</p>
+            <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}
+              className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] uppercase mb-5 pl-1.5 pr-3 py-1.5 rounded-full" style={{ background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.14)" }}>
+              <AdobeMark size={18} />Creative Cloud{profile.status ? ` · ${profile.status}` : ""}
+            </motion.p>
+            <h1 className="font-display font-extrabold mb-4" style={{ fontSize: "clamp(2.8rem,7.4vw,5.2rem)", lineHeight: 1.02, letterSpacing: "-0.03em" }}>
+              {words.map((w, i) => (
+                <span key={i} className="inline-block overflow-hidden align-bottom pb-[0.1em] mr-[0.24em]">
+                  <motion.span className="inline-block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 0.8, delay: 0.1 + i * 0.09, ease: EASE }}>{w}</motion.span>
+                </span>
+              ))}
+            </h1>
+            <p className="ad-fire font-extrabold mb-6 w-fit" style={{ fontSize: "clamp(1.05rem,2.2vw,1.4rem)" }}>{profile.role}</p>
+            <div className="mb-6"><FireflyPrompt phrases={phrases} onGenerate={() => openPage("projects")} /></div>
             <p className="max-w-lg mb-8" style={{ color: "var(--text-muted)" }}>{profile.bio}</p>
             <div className="flex gap-3 flex-wrap">
-              <motion.button type="button" onClick={() => openPage("projects")} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className="px-6 py-3 rounded-full font-bold cursor-pointer" style={{ background: "var(--accent)" }}>Open recent files</motion.button>
-              <motion.button type="button" onClick={() => openPage("contact")} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className="px-6 py-3 rounded-full font-bold border cursor-pointer" style={{ borderColor: "var(--border)" }}>Get in touch</motion.button>
+              <button type="button" onClick={() => openPage("projects")} className="ad-btn">Open recent files</button>
+              <button type="button" onClick={() => openPage("contact")} className="ad-btn ghost">Get in touch</button>
+              {ok(profile.resumeUrl) && <a href={profile.resumeUrl!} target="_blank" rel="noreferrer" download className="ad-btn ghost">⬇ Résumé</a>}
             </div>
           </div>
-          <div className="grid gap-5">
-            <Avatar shape="rounded" className="w-full max-w-sm mx-auto aspect-square" />
-          </div>
+          <motion.div initial={{ opacity: 0, scale: 0.94, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.25, ease: EASE }}>
+            <AdobeHeroArt><Avatar shape="square" className="w-full h-full" /></AdobeHeroArt>
+          </motion.div>
         </div>
       </header>
 
-      <section id="skills" className="px-6 py-14" style={{ background: "var(--surface)" }}>
+      <AppMarquee />
+
+      <section id="skills" className="px-6 py-16" style={{ background: "var(--surface)" }}>
         <div className="max-w-6xl mx-auto">
-          <Reveal><h2 className="text-sm font-bold uppercase tracking-[0.2em] mb-6" style={{ color: "var(--text-muted)" }}>Your apps</h2></Reveal>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
-            {skills.map((s, i) => (
-              <motion.button key={s.id} type="button" onClick={() => go("skills")} whileHover={{ y: -6 }} className="flex flex-col items-center gap-2 cursor-pointer text-center">
-                <AppIcon code={codeOf(s.title)} pic={tileImg(tileKey.skill(s.id))} i={i} size={64} />
-                <span className="text-xs font-semibold leading-tight">{s.title}</span>
-              </motion.button>
-            ))}
-          </div>
+          <AdobeHead eyebrow="Creative Cloud" title="Your apps" right={<button type="button" onClick={() => openPage("skills")} className="ad-btn ghost sm shrink-0">All tools →</button>} />
+          <AppCards />
         </div>
       </section>
 
       <section id="projects" className="px-6 py-16">
         <div className="max-w-6xl mx-auto">
-          <Reveal className="flex items-end justify-between mb-6">
-            <h2 className="font-display font-bold text-3xl">Recent files</h2>
-            <button type="button" onClick={() => openPage("projects")} className="text-sm font-semibold cursor-pointer" style={{ color: "var(--accent)" }}>View all →</button>
-          </Reveal>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {projects.slice(0, 6).map((p, i) => (
-              <Reveal key={p.id} delay={i * 0.05}>
-                <DetailLink project={p.id} className="block w-full rounded-[var(--radius)] border overflow-hidden group" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
-                  <div className="relative aspect-[16/10] overflow-hidden">
-                    <ProjectThumb title={stripName(p.title)} image={p.image} className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" />
-                  </div>
-                  <div className="p-4">
-                    <p className="font-bold leading-snug mb-1">{stripName(p.title).split("—")[0]}</p>
-                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>{[p.year, p.status].filter(Boolean).join(" · ")}</p>
-                  </div>
-                </DetailLink>
-              </Reveal>
-            ))}
-          </div>
+          <AdobeHead eyebrow="Files" title="Recent files" right={<button type="button" onClick={() => openPage("projects")} className="ad-btn ghost sm shrink-0">View all →</button>} />
+          <FilesBrowser projects={projects} limit={6} />
         </div>
       </section>
 
       <ExtraSections />
       <ThemeGallery place="home" />
+      <AdobeFooter phoneBar />
     </div>
   );
 }

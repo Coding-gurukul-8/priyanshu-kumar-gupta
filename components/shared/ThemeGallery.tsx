@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { useThemePhotos } from "@/lib/useThemePhotos";
 import { ThemePhoto } from "@/lib/types";
+import { AdobeGallery } from "./AdobeUI";
 
 const remote = (u: string) => /^(https?:|data:)/.test(u);
 
@@ -93,6 +94,8 @@ export function ThemeGallery({ place }: { place: "home" | "about" }) {
       </section>
     );
   }
+
+  if (company === "adobe") return <AdobeGallery list={list} />;
 
   if (company === "meta") {
     return (

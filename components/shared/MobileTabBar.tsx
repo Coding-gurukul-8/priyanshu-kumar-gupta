@@ -2,6 +2,7 @@
 
 import { useApp } from "@/lib/AppContext";
 import { SitePage } from "@/lib/types";
+import { MetaPhoneBar } from "@/components/shared/MetaBits";
 
 /** Phone-only bottom tab bar for every home page (the top-bar links are hidden under 640px). */
 const LABELS: Record<string, [string, string, string, string]> = {
@@ -18,6 +19,7 @@ const PAGES: SitePage[] = ["about", "skills", "projects", "contact"];
 
 export function MobileTabBar() {
   const { company, openPage } = useApp();
+  if (company === "meta") return <MetaPhoneBar />;
   const labels = LABELS[company ?? "classic"] ?? LABELS.classic;
   return (
     <nav aria-label="Pages" className="sm:hidden fixed bottom-0 inset-x-0 z-[150] grid grid-cols-4 border-t backdrop-blur"
