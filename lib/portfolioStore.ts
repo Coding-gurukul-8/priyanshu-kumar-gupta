@@ -13,10 +13,11 @@ import {
   settings,
 } from "./data";
 import { PortfolioData } from "./types";
+import { defaultDesign, mergeDesign } from "./design";
 
 export type { PortfolioData, ProfileData } from "./types";
 
-const DRAFT_KEY = "portfolio_v3_draft";
+export const DRAFT_KEY = "portfolio_v3_draft";
 export const PUBLISHED_URL = "/portfolio-data.json";
 
 export function getDefault(): PortfolioData {
@@ -31,6 +32,7 @@ export function getDefault(): PortfolioData {
     testimonials,
     stats,
     settings,
+    design: defaultDesign(),
   };
 }
 
@@ -62,6 +64,7 @@ export function mergeData(
         ...(partial.settings?.sections ?? {}),
       },
     },
+    design: mergeDesign(base.design, partial.design),
   };
 }
 

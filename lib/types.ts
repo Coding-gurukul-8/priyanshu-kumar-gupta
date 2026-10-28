@@ -1,3 +1,5 @@
+import type { Design } from "./design";
+
 export type CompanyId =
   | "google"
   | "apple"
@@ -176,4 +178,6 @@ export interface PortfolioData {
   testimonials: Testimonial[];
   stats: Stat[];
   settings: SiteSettings;
+  /** Design Studio: colours, fonts, backdrops, element styling, added blocks. */
+  design: Design;
 }

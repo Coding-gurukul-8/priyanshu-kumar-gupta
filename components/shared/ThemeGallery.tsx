@@ -97,6 +97,25 @@ export function ThemeGallery({ place }: { place: "home" | "about" }) {
 
   if (company === "adobe") return <AdobeGallery list={list} />;
 
+  if (company === "classic") {
+    return (
+      <section className="bs-term bs-mono" style={{ margin: "0 auto", maxWidth: 1100 }}>
+        <div className="bs-term-h"><span className="bs-dot" style={{ background: "#ff5f56" }} /><span className="bs-dot" style={{ background: "#ffbd2e" }} /><span className="bs-dot" style={{ background: "#27c93f" }} /><span className="bs-term-title">bash — ls photos/</span></div>
+        <div style={{ padding: 16 }}>
+          <p style={{ margin: "0 0 12px", fontSize: 13 }}><span className="bs-ok">➜</span> <span className="bs-fn">~</span> ls photos/ <span className="bs-dim">({list.length})</span></p>
+          <div className="bs-photos">
+            {list.map((p, k) => (
+              <figure key={k} className="bs-photo">
+                <div><Image src={p.src} alt={p.caption || "Photo"} fill sizes="200px" className="object-cover" unoptimized={/^(https?:|data:)/.test(p.src)} /></div>
+                <figcaption className="bs-dim" style={{ fontSize: 12, marginTop: 6 }}>{p.caption || `img_${String(k + 1).padStart(2, "0")}.jpg`}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (company === "meta") {
     return (
       <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8">

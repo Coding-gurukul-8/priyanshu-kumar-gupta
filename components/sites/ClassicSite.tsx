@@ -1,236 +1,134 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useApp } from "@/lib/AppContext";
-import { ExtraSections, ExpDetail } from "@/components/shared/ExtraSections";
+import { useDetail } from "@/lib/DetailContext";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
-import { Avatar, ProjectThumb } from "@/components/shared/Avatar";
-import { Reveal, RevealStagger, staggerItem } from "@/components/shared/Reveal";
-import { TextScramble } from "@/components/shared/TextScramble";
-import { TiltCard } from "@/components/shared/TiltCard";
-import { ParticlesBg } from "@/components/shared/ParticlesBg";
-import { CursorTrail } from "@/components/shared/CursorTrail";
-import { IconLabel } from "@/components/shared/SocialIcon";
-import { DetailLink } from "@/components/shared/DetailModal";
+import { MailForm, ok, useSocials, useTechGroups } from "@/components/pages/common";
+import { ExtraSections, ExpDetail } from "@/components/shared/ExtraSections";
 import { ThemeGallery } from "@/components/shared/ThemeGallery";
+import { SocialLabel } from "@/components/shared/SocialIcon";
+import { BashBar, BashFooter, BashRoot } from "@/components/shared/BashUI";
+import { BashTerminal } from "@/components/shared/BashTerminal";
+import { asciiBar, commitHash, lsMeta, slugOf, tagOf, userOf } from "@/components/shared/BashBits";
+
+/* Bash Mode home: the name, then a working terminal, then the same content as `ls`, `skills`, `git log`, `./contact.sh`.
+   The theme id is still "classic" internally, so saved photos and editor data keep working. */
+function Head({ cmd, children }: { cmd: string; children?: React.ReactNode }) {
+  return <h2 className="bs-h bs-mono"><span className="bs-ok">➜</span><span className="bs-fn">~</span><span className="bs-white">{cmd}</span>{children}</h2>;
+}
 
 export function ClassicSite() {
-  const { switchCompany, openGame, go } = useApp();
-  const { data: { profile, skills, projects, experience, settings } } = usePortfolioData();
-  const showExperience = settings.sections.experience && experience.length > 0;
+  const { data: { profile, projects, skills, experience, education, settings } } = usePortfolioData();
+  const { openProject, openEducation } = useDetail();
+  const groups = useTechGroups();
+  const socials = useSocials();
+  const user = userOf(profile.firstName);
+  const showExp = settings.sections.experience && experience.length > 0;
+  const log = [
+    ...(showExp ? experience.map((e, i) => ({ key: `e${i}`, when: e.dates, msg: <>Joined <b style={{ color: "#fff" }}>{e.org}</b> as {e.role}</>, extra: <ExpDetail e={e} /> })) : []),
+    ...education.map((e, i) => ({ key: `d${i}`, when: e.dates, msg: <>Enrolled at <button type="button" className="bs-cmd" onClick={() => openEducation(i)}>{e.school}</button> — {e.degree.trim()}</>, extra: null })),
+  ];
 
   return (
-    <div className="min-h-screen">
-      <CursorTrail accent="#FF6B5B" />
-
-      {/* NAV */}
-      <nav className="sticky top-0 z-[100] glass border-b" style={{ borderColor:"var(--border)", background:"color-mix(in srgb,var(--bg) 78%,transparent)" }}>
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between flex-wrap gap-3">
-          <span className="font-display font-bold flex items-center gap-2 text-lg">
-            <motion.span className="w-2 h-2 rounded-full" style={{ background:"var(--accent)" }} animate={{ scale:[1,1.4,1] }} transition={{ repeat:Infinity, duration:2 }} />
-            Priyanshu
-          </span>
-          <div className="hidden sm:flex items-center gap-6 text-sm font-semibold" style={{ color:"var(--text-muted)" }}>
-            {["about","skills","projects","experience","contact"].filter(s => s !== "experience" || showExperience).map(s => (
-              <a key={s} href={`#${s}`} onClick={(e) => { e.preventDefault(); go(s); }} className="hover:text-[var(--accent)] transition-colors capitalize">{s}</a>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={openGame} aria-label="Play Bug Squash" className="w-9 h-9 rounded-full border flex items-center justify-center" style={{ borderColor:"var(--border)" }}>🎮</button>
-            <button onClick={switchCompany} className="text-xs font-bold border rounded-full px-3 py-2" style={{ borderColor:"var(--border)" }}>↺ Switch</button>
-          </div>
+    <BashRoot>
+      <BashBar />
+      <main className="bs-wrap">
+        <div className="bs-hero">
+          <p className="bs-mono bs-dim" style={{ margin: 0, fontSize: 13 }}>$ cat welcome.txt</p>
+          <h1>{profile.fullName}<span className="bs-ac">_</span></h1>
+          <p className="bs-mono bs-fn" style={{ margin: "0 0 6px", fontSize: 15 }}>{profile.role}</p>
+          {profile.tagline && <p style={{ margin: "0 0 24px", maxWidth: 640, fontSize: 17, color: "#a39db0" }}>{profile.tagline}</p>}
         </div>
-      </nav>
+        <BashTerminal />
 
-      {/* HERO */}
-      <header className="relative px-6 pt-24 pb-20 overflow-hidden">
-        <ParticlesBg colors={["#FF6B5B","#FFD166","#7FE7C4"]} count={40} className="-z-10" />
-        <motion.div aria-hidden className="absolute -z-10 inset-0 opacity-50 blur-3xl pointer-events-none"
-          style={{ background:"radial-gradient(circle at 25% 30%,var(--accent),transparent 38%),radial-gradient(circle at 75% 75%,var(--accent-2),transparent 38%)" }}
-          animate={{ y:[0,-22,0] }} transition={{ duration:9, repeat:Infinity, ease:"easeInOut" }}
-        />
-        <div className="max-w-6xl mx-auto grid md:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
-          <div>
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-4 flex items-center gap-2" style={{ color:"var(--accent)" }}>
-              <span className="w-4 h-px" style={{ background:"var(--accent)" }} />Currently building things that work
-            </p>
-            <h1 className="font-display font-bold leading-[1.02] mb-2" style={{ fontSize:"clamp(2.6rem,6.5vw,4.4rem)" }}>
-              <TextScramble text={profile.fullName} trigger delay={0.2} />
-            </h1>
-            <p className="font-semibold mb-5" style={{ color:"var(--text-muted)", fontSize:"clamp(1rem,2vw,1.2rem)" }}>
-              {profile.role}
-            </p>
-            <div className="flex flex-wrap gap-2 mb-6">
-              {["Data Science","AI / ML","Full-Stack"].map((t,i) => (
-                <motion.span key={t} className="text-xs font-bold px-3 py-1.5 rounded-full border" style={{ borderColor:"var(--border)", background:"var(--surface)" }}
-                  initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.3+i*0.08 }}
-                >
-                  {t}
-                </motion.span>
-              ))}
+        {projects.length > 0 && (
+          <section className="bs-sec" aria-label="Projects">
+            <Head cmd="ls -la projects/"><span className="bs-dim">total {projects.length * 4}</span></Head>
+            <div className="bs-ls bs-mono">
+              {projects.map((p, i) => { const m = lsMeta(p); return (
+                <motion.button key={p.id} type="button" className="bs-lsrow" onClick={() => openProject(p.id)} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.3, delay: Math.min(i, 5) * 0.04 }}>
+                  <span className="bs-dim hide-sm">-rwxr-xr-x</span><span className="bs-num">{m.size}</span><span className="bs-dim hide-sm">{m.year || m.date}</span>
+                  <span className="nm">{slugOf(p.title)}.ts<span className="sub">{p.description}</span>{p.tags?.length ? <span className="sub bs-ac" style={{ opacity: 0.8 }}>{p.tags.slice(0, 5).map((t) => `#${tagOf(t)}`).join("  ")}</span> : null}</span>
+                </motion.button>
+              ); })}
             </div>
-            <p className="max-w-md mb-8" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
-            <div className="flex gap-3 flex-wrap">
-              <motion.a href="#projects" onClick={(e) => { e.preventDefault(); go("projects"); }} className="px-6 py-3 rounded-[var(--radius)] font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>View projects</motion.a>
-              <motion.a href="#contact" onClick={(e) => { e.preventDefault(); go("contact"); }} className="px-6 py-3 rounded-[var(--radius)] font-bold border" style={{ borderColor:"var(--border)" }} whileHover={{ scale:1.04, y:-2 }} whileTap={{ scale:0.97 }}>Get in touch</motion.a>
-            </div>
-          </div>
-          <motion.div initial={{ opacity:0, scale:0.9 }} animate={{ opacity:1, scale:1 }} transition={{ duration:0.8, ease:[0.16,1,0.3,1] }}>
-            <Avatar shape="rounded" className="w-full aspect-square" />
-          </motion.div>
-        </div>
-      </header>
+          </section>
+        )}
 
-      {/* ABOUT */}
-      <section id="about" className="px-6 py-20">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-lg mb-10">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-2" style={{ color:"var(--accent)" }}>About</p>
-            <h2 className="font-display font-bold text-3xl">A little about how I work</h2>
-          </Reveal>
-          <div className="grid md:grid-cols-[1.3fr_1fr] gap-10">
-            <Reveal>
-              <p className="mb-4 leading-relaxed" style={{ color:"var(--text-muted)" }}>{profile.bio}</p>
-              <p className="leading-relaxed" style={{ color:"var(--text-muted)" }}>{profile.bioSecondary}</p>
-            </Reveal>
-            <Reveal delay={0.1} className="rounded-[var(--radius)] border p-6" style={{ borderColor:"var(--border)", background:"var(--surface)" }}>
-              {[["Based in",profile.location],["Currently",profile.status],["Focus",profile.focus],["Open to",profile.openTo]].map(([k,v]) => (
-                <div key={k} className="flex justify-between text-sm border-b py-3 first:pt-0 last:border-none last:pb-0" style={{ borderColor:"var(--border)" }}>
-                  <span style={{ color:"var(--text-muted)" }}>{k}</span>
-                  <span className="font-bold text-right">{v}</span>
-                </div>
-              ))}
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* SKILLS */}
-      <section id="skills" className="px-6 py-20" style={{ background:"var(--surface)" }}>
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-lg mb-10">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-2" style={{ color:"var(--accent)" }}>Skills</p>
-            <h2 className="font-display font-bold text-3xl">What I bring to a team</h2>
-          </Reveal>
-          <RevealStagger className="grid md:grid-cols-3 gap-5">
-            {skills.map(s => (
-              <motion.div key={s.id} variants={staggerItem}>
-                <TiltCard className="rounded-[var(--radius)] border p-6 h-full" style={{ background:"var(--bg)", borderColor:"var(--border)" }}>
-                  <h3 className="font-display font-bold text-lg mb-2">{s.title}</h3>
-                  <p className="text-sm mb-4" style={{ color:"var(--text-muted)" }}>{s.description}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {s.tags.map(t => (
-                      <span key={t} className="text-xs font-bold px-2.5 py-1 rounded-full border" style={{ borderColor:"var(--border)" }}>{t}</span>
+        {(groups.length > 0 || skills.length > 0) && (
+          <section className="bs-sec" aria-label="Skills">
+            <Head cmd="skills --bars" />
+            <div className="bs-grid2">
+              <div className="bs-mono" style={{ fontSize: 13.5 }}>
+                {groups.map(([cat, items]) => (
+                  <div key={cat} style={{ marginBottom: 16 }}>
+                    <div className="bs-kw" style={{ fontWeight: 700, marginBottom: 4 }}>{cat}</div>
+                    {items.map((t) => (
+                      <div key={t.name} style={{ display: "flex", gap: 10, alignItems: "baseline", lineHeight: 1.8 }}>
+                        <span style={{ flex: "none", width: "15ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</span>
+                        {typeof t.level === "number" ? (
+                          <>
+                            <span style={{ display: "inline-block", width: "18ch", overflow: "hidden", whiteSpace: "nowrap", flex: "none" }}>
+                              <motion.span className="bs-ac bs-asc" style={{ display: "inline-block", overflow: "hidden", whiteSpace: "nowrap" }} initial={{ width: 0 }} whileInView={{ width: "18ch" }} viewport={{ once: true }} transition={{ duration: 0.9, ease: "easeOut" }}>{asciiBar(t.level, 18)}</motion.span>
+                            </span>
+                            <span className="bs-num">{t.level}%</span>
+                          </>
+                        ) : <span className="bs-dim">latest</span>}
+                      </div>
                     ))}
                   </div>
-                </TiltCard>
-              </motion.div>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
-
-      {/* PROJECTS */}
-      <section id="projects" className="px-6 py-20">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-lg mb-10">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-2" style={{ color:"var(--accent)" }}>Projects</p>
-            <h2 className="font-display font-bold text-3xl">Selected work</h2>
-          </Reveal>
-          <RevealStagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map(p => (
-              <motion.article key={p.id} variants={staggerItem}>
-                <TiltCard className="rounded-[var(--radius)] border overflow-hidden h-full" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
-                  <ProjectThumb title={p.title} image={p.image} className="h-40" />
-                  <div className="p-5">
-                    <h3 className="font-bold mb-1.5">{p.title}</h3>
-                    <p className="text-sm mb-3" style={{ color:"var(--text-muted)" }}>{p.description}</p>
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {(p.tags??[]).map(t => (
-                        <span key={t} className="text-[11px] font-bold px-2 py-0.5 rounded-full border" style={{ borderColor:"var(--border)", color:"var(--text-muted)" }}>{t}</span>
-                      ))}
-                    </div>
-                    <DetailLink project={p.id} className="text-sm font-bold" style={{ color:"var(--accent)" }}>View project →</DetailLink>
+                ))}
+              </div>
+              <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
+                {skills.map((s) => (
+                  <div key={s.id} className="bs-box">
+                    <div className="bs-mono bs-ok" style={{ fontWeight: 700, marginBottom: 4 }}>▸ {s.title}</div>
+                    <p style={{ margin: "0 0 10px", color: "#a39db0", fontSize: 14 }}>{s.description}</p>
+                    <div className="bs-mono" style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 12.5 }}>{s.tags.map((t) => <span key={t} className="bs-ac">#{tagOf(t)}</span>)}</div>
                   </div>
-                </TiltCard>
-              </motion.article>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
-      {/* EXPERIENCE */}
-      {showExperience && (
-      <section id="experience" className="px-6 py-20" style={{ background:"var(--surface)" }}>
-        <div className="max-w-3xl mx-auto">
-          <Reveal className="mb-10">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-2" style={{ color:"var(--accent)" }}>Experience</p>
-            <h2 className="font-display font-bold text-3xl">Where I&apos;ve worked &amp; built</h2>
-          </Reveal>
-          <div className="relative pl-9">
-            <div className="absolute left-[7px] top-1 bottom-1 w-px" style={{ background:"var(--border)" }} />
-            {experience.map((e,i) => (
-              <Reveal key={i} delay={i*0.08} className="relative pb-10 last:pb-0">
-                <motion.span className="absolute -left-9 top-0 w-[1.6rem] h-[1.6rem] rounded-full flex items-center justify-center text-[11px] font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }}
-                  whileHover={{ scale:1.15 }}
-                >{i+1}</motion.span>
-                <h3 className="font-bold">{e.role}</h3>
-                <p className="text-xs font-bold mb-1" style={{ color:"var(--accent)" }}>{e.org} · {e.dates}</p>
-                <p className="text-sm" style={{ color:"var(--text-muted)" }}>{e.description}</p>
-                <ExpDetail e={e} />
-              </Reveal>
-            ))}
+        {log.length > 0 && (
+          <section className="bs-sec" aria-label="History">
+            <Head cmd="git log --graph --oneline" />
+            <div className="bs-git bs-mono">
+              {log.map((it, i) => (
+                <motion.div key={it.key} className="bs-gitrow" initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.3, delay: Math.min(i, 4) * 0.04 }}>
+                  <span className="bs-num">*</span><span className="bs-num">{commitHash(it.key + it.when)}</span>
+                  <span style={{ minWidth: 0 }}>{i === 0 && <><span className="bs-ok">(</span><span className="bs-cyan">HEAD</span> <span className="bs-dim">→</span> <span className="bs-ok">main)</span> </>}{it.msg} <span className="bs-dim">· {it.when}</span>{it.extra}</span>
+                </motion.div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="bs-sec" aria-label="Contact">
+          <Head cmd="./contact.sh" />
+          <div className="bs-grid2">
+            <div className="bs-term bs-mono">
+              <div className="bs-term-h"><span className="bs-dot" style={{ background: "#ff5f56" }} /><span className="bs-dot" style={{ background: "#ffbd2e" }} /><span className="bs-dot" style={{ background: "#27c93f" }} /><span className="bs-term-title">~/contact — bash</span></div>
+              <div style={{ padding: 16, fontSize: 13.5, lineHeight: 1.8 }}>
+                <div><span className="bs-ok">➜</span> whoami</div><div className="bs-dim">{profile.fullName}</div>
+                {ok(profile.email) && <><div><span className="bs-ok">➜</span> cat email.txt</div><div><a href={`mailto:${profile.email}`} className="bs-fn">{profile.email}</a></div></>}
+                {socials.length > 0 && <><div><span className="bs-ok">➜</span> ls links/</div><div style={{ display: "flex", flexWrap: "wrap", gap: "0 16px" }}>{socials.map(([n, h]) => <a key={n} href={h} target="_blank" rel="noreferrer" className="bs-ac"><SocialLabel name={n} label={n.toLowerCase().replace(/[^a-z]/g, "")} size={14} /></a>)}</div></>}
+                <div><span className="bs-ok">➜</span> <span className="bs-caret" /></div>
+              </div>
+            </div>
+            <div>
+              <p className="bs-mono bs-dim" style={{ margin: "0 0 12px", fontSize: 13 }}>$ ./send-message.sh <span className="bs-hint">--to {user}</span></p>
+              <MailForm inputClass="bs-field" btnClass="bs-btn" btnStyle={{}} label="$ send ⏎" />
+            </div>
           </div>
-        </div>
-      </section>
-      )}
+        </section>
 
-      {/* GAME CTA */}
-      <section className="px-6 py-16">
-        <Reveal className="max-w-6xl mx-auto rounded-[var(--radius)] border p-10 flex flex-wrap items-center justify-between gap-6" style={{ background:"var(--surface)", borderColor:"var(--border)" }}>
-          <div>
-            <h2 className="font-display font-bold text-2xl mb-2">Think you can out-debug me?</h2>
-            <p className="max-w-md" style={{ color:"var(--text-muted)" }}>A 20-second reflex game — squash the bugs, dodge the crashes.</p>
-          </div>
-          <motion.button onClick={openGame} className="px-6 py-3 rounded-[var(--radius)] font-bold" style={{ background:"var(--accent)", color:"var(--accent-contrast)" }} whileHover={{ scale:1.05, y:-2 }} whileTap={{ scale:0.97 }}>🎮 Play Bug Squash</motion.button>
-        </Reveal>
-      </section>
-
-      {/* CONTACT */}
-      <section id="contact" className="px-6 py-20">
-        <div className="max-w-6xl mx-auto">
-          <Reveal className="max-w-lg mb-8">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase mb-2" style={{ color:"var(--accent)" }}>Contact</p>
-            <h2 className="font-display font-bold text-3xl mb-3">Let&apos;s talk</h2>
-            <p style={{ color:"var(--text-muted)" }}>Open to internships, collabs, and interesting conversations.</p>
-          </Reveal>
-          <Reveal className="flex flex-wrap gap-3">
-            {[
-              { label:"✉ Email", href:`mailto:${profile.email}` },
-              { label:"⌥ GitHub", href:profile.socials.github },
-              { label:"in LinkedIn", href:profile.socials.linkedin },
-              { label:"𝕏 Twitter", href:profile.socials.twitter },
-            ].map(l => (
-              <motion.a key={l.label} href={l.href} className="px-5 py-3 rounded-[var(--radius)] border font-semibold" style={{ borderColor:"var(--border)", background:"var(--surface)" }} whileHover={{ y:-3, borderColor:"var(--accent)" }} transition={{ duration:0.2 }}>
-                <IconLabel text={l.label} />
-              </motion.a>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      <ThemeGallery place="home" />
+        <div style={{ marginTop: 48 }}><ThemeGallery place="home" /></div>
+      </main>
       <ExtraSections />
-
-      <footer className="px-6 py-8 border-t" style={{ borderColor:"var(--border)" }}>
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3 text-sm" style={{ color:"var(--text-muted)" }}>
-          <p>© {new Date().getFullYear()} {profile.fullName}.</p>
-          <div className="flex gap-3">
-            <a href="/edit" className="text-xs font-bold opacity-50 hover:opacity-100 transition-opacity">✎ Edit</a>
-            <button onClick={switchCompany} className="text-xs font-bold border rounded-full px-3 py-2" style={{ borderColor:"var(--border)" }}>↺ Switch company</button>
-          </div>
-        </div>
-      </footer>
-    </div>
+      <BashFooter phoneBar />
+    </BashRoot>
   );
 }

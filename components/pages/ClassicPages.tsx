@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useApp } from "@/lib/AppContext";
 import { usePortfolioData } from "@/lib/PortfolioDataContext";
@@ -9,6 +9,8 @@ import { MailForm, projectLink, stripName, useSocials, useTechGroups } from "./c
 import { DetailLink } from "@/components/shared/DetailModal";
 import { SocialLabel } from "@/components/shared/SocialIcon";
 import { ThemeGallery } from "@/components/shared/ThemeGallery";
+import { BashBar, BashRoot } from "@/components/shared/BashUI";
+import { THEMES, setBashTheme, slugOf, userOf } from "@/components/shared/BashBits";
 
 /* Classic's own identity: the portfolio is a code editor.
    Each page is a file tab — README.md · skills.json · projects.ts · contact.sh */
@@ -21,12 +23,13 @@ const FILES: { name: string; page: SitePage; icon: string }[] = [
 const C = { bg: "#1b1d23", side: "#15171c", line: "#2a2d36", text: "#d7dae0", dim: "#6b7080", key: "#ff6b5b", str: "#98c379", num: "#e5c07b", fn: "#61afef", kw: "#c678dd" };
 const mono = { fontFamily: "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)" } as const;
 
-/** Line-numbered code block */
-function Lines({ children }: { children: React.ReactNode[] }) {
+/** Line-numbered code block (lines reveal one after another) */
+function Lines({ children }: { children: ReactNode[] }) {
   return (
-    <div className="grid grid-cols-[auto_1fr] text-[13px] sm:text-sm leading-7" style={mono}>
-      <div className="text-right pr-4 select-none" style={{ color: C.dim }}>{children.map((_, i) => <div key={i}>{i + 1}</div>)}</div>
-      <div className="min-w-0 overflow-hidden">{children.map((c, i) => <div key={i} className="break-words">{c}</div>)}</div>
+    <div className="bs-code bs-mono">
+      {children.map((c, i) => (
+        <div key={i} className="bs-row" style={{ "--d": `${Math.min(i, 26) * 22}ms` } as CSSProperties}><span className="n">{i + 1}</span><span className="l">{c}</span></div>
+      ))}
     </div>
   );
 }
@@ -122,14 +125,13 @@ function Skills() {
   );
 }
 
-function Projects() {
+function Projects({ sel, setSel }: { sel: number; setSel: (i: number) => void }) {
   const { data: { projects } } = usePortfolioData();
-  const [sel, setSel] = useState(0);
   const p = projects[Math.min(sel, projects.length - 1)];
   if (!p) return null;
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-6">
-      <div className="rounded-lg border p-2 h-fit" style={{ borderColor: C.line, background: C.side }}>
+    <div className="grid grid-cols-1 gap-6">
+      <div className="bs-only-md rounded-lg border p-2 h-fit" style={{ borderColor: C.line, background: C.side }}>
         <p className="text-xs px-2 py-1.5" style={{ color: C.dim, ...mono }}>EXPLORER / src</p>
         {projects.map((pr, i) => (
           <button key={pr.id} type="button" onClick={() => setSel(i)} className="w-full text-left px-2 py-1.5 rounded text-sm cursor-pointer truncate" style={{ ...mono, background: i === sel ? C.line : "transparent", color: i === sel ? "#fff" : C.dim }}>
@@ -181,37 +183,96 @@ function Contact() {
   );
 }
 
+const NAMEMAP: Record<string, SitePage> = { readme: "about", "readme.md": "about", about: "about", skills: "skills", "skills.json": "skills", projects: "projects", "projects.ts": "projects", contact: "contact", "contact.sh": "contact" };
+
 export function ClassicPages() {
-  const { page, openPage, switchCompany, openGame } = useApp();
-  const { data: { profile } } = usePortfolioData();
+  const { page, openPage, openGame, switchCompany } = useApp();
+  const { data: { profile, projects } } = usePortfolioData();
+  const user = userOf(profile.firstName);
+  const [sel, setSel] = useState(0);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmd, setCmd] = useState("");
+  const [msg, setMsg] = useState("");
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cur = projects[Math.min(sel, projects.length - 1)];
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (e.key === ":" && !e.metaKey && !e.ctrlKey) { e.preventDefault(); setCmd(""); setCmdOpen(true); }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+  useEffect(() => () => { if (msgTimer.current) clearTimeout(msgTimer.current); }, []);
+
+  const say = (m: string) => { setMsg(m); if (msgTimer.current) clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(""), 4500); };
+  const runCmd = (raw: string) => {
+    const [c, ...a] = raw.trim().replace(/^:/, "").split(/\s+/);
+    const arg = a.join(" ").toLowerCase();
+    setCmdOpen(false);
+    if (!c) return;
+    if (["q", "q!", "quit", "wq", "x", "qa"].includes(c)) openPage("home");
+    else if (["e", "edit", "open", "b"].includes(c)) {
+      const dest = NAMEMAP[arg.replace(/^projects\//, "")];
+      const pi = projects.findIndex((p) => slugOf(p.title) === arg.replace(/^projects\//, "").replace(/\.ts$/, ""));
+      if (dest) openPage(dest); else if (pi >= 0) { setSel(pi); openPage("projects"); } else say(`E484: Can't open file ${arg || "(none)"}`);
+    } else if (c === "theme") { if (setBashTheme(arg)) say(`accent: ${arg}`); else say(`themes: ${Object.keys(THEMES).join(" · ")}`); }
+    else if (c === "play" || c === "game") openGame();
+    else if (c === "switch" || c === "logout") switchCompany();
+    else if (c === "help" || c === "h") say(":q home · :e <file|project> · :theme <name> · :play · :switch");
+    else say(`E492: Not an editor command: ${c}`);
+  };
+
+  const file = FILES.find((f) => f.page === page);
+  const crumb = page === "projects" && cur ? `${user}-portfolio › projects › ${slugOf(cur.title)}.ts` : `${user}-portfolio › ${file?.name ?? ""}`;
   return (
-    <div className="min-h-screen" style={{ background: C.bg, color: C.text }}>
-      <header className="sticky top-0 z-[200] border-b" style={{ background: C.side, borderColor: C.line }}>
-        <div className="flex items-center gap-2 px-3 sm:px-5 pt-2">
-          <button type="button" onClick={() => openPage("home")} className="text-sm font-bold px-2 py-1.5 cursor-pointer whitespace-nowrap" style={{ color: C.key, ...mono }}>← {profile.firstName.toLowerCase()}/</button>
-          <div className="flex-1" />
-          <button type="button" onClick={openGame} className="w-8 h-8 rounded border cursor-pointer" style={{ borderColor: C.line }} aria-label="Play game">🎮</button>
-          <button type="button" onClick={switchCompany} className="text-xs font-bold border rounded px-3 py-1.5 cursor-pointer" style={{ borderColor: C.line }}>↺ Switch</button>
-        </div>
-        <nav className="flex overflow-x-auto px-2 sm:px-4 mt-2" aria-label="Files">
+    <BashRoot>
+      <BashBar />
+      <div className="bs-ed">
+        <aside className="bs-exp bs-mono" aria-label="Explorer">
+          <h4>EXPLORER</h4>
+          <div className="bs-white" style={{ padding: "4px 14px", fontWeight: 600 }}>▾ {user}-portfolio</div>
           {FILES.map((f) => (
-            <button key={f.page} type="button" onClick={() => openPage(f.page)} className="px-4 py-2 text-sm whitespace-nowrap cursor-pointer border-t-2" style={{ ...mono, background: page === f.page ? C.bg : "transparent", borderColor: page === f.page ? C.key : "transparent", color: page === f.page ? "#fff" : C.dim }}>
-              <span style={{ color: C.fn }}>{f.icon}</span> {f.name}
-            </button>
+            <button key={f.page} type="button" className={`bs-file ${page === f.page ? "on" : ""}`} onClick={() => openPage(f.page)}><span className="bs-fn">{f.icon}</span>{f.name}</button>
           ))}
-        </nav>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-        <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-          {page === "about" && <><About /><ThemeGallery place="about" /></>}
-          {page === "skills" && <Skills />}
-          {page === "projects" && <Projects />}
-          {page === "contact" && <Contact />}
-        </motion.div>
-      </main>
-      <footer className="px-5 py-2 text-xs border-t flex justify-between" style={{ background: C.key, color: "#1b1d23", borderColor: C.line, ...mono }}>
-        <span>main ✓ · {FILES.find((f) => f.page === page)?.name}</span><span>UTF-8 · {profile.fullName}</span>
-      </footer>
-    </div>
+          {projects.length > 0 && <div className="bs-dim" style={{ padding: "8px 14px 2px 22px" }}>▾ projects/</div>}
+          {projects.map((p, i) => (
+            <button key={p.id} type="button" className={`bs-file sub ${page === "projects" && i === sel ? "on" : ""}`} onClick={() => { setSel(i); openPage("projects"); }}><span className="bs-fn">TS</span>{slugOf(p.title)}.ts</button>
+          ))}
+          <p className="bs-dim" style={{ padding: "16px 14px 0", fontSize: 11, lineHeight: 1.6 }}>press <b className="bs-ac">:</b> for commands<br />:q home · :e skills · :theme amber</p>
+        </aside>
+        <div className="bs-edmain">
+          <nav className="bs-tabs bs-mono" aria-label="Files">
+            {FILES.map((f) => (
+              <button key={f.page} type="button" className={`bs-tab ${page === f.page ? "on" : ""}`} aria-current={page === f.page ? "page" : undefined} onClick={() => openPage(f.page)}><span className="bs-fn">{f.icon}</span>{f.name}</button>
+            ))}
+          </nav>
+          <div className="bs-crumb bs-mono">{crumb}</div>
+          <main className="bs-edbody">
+            <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+              {page === "about" && <><About /><ThemeGallery place="about" /></>}
+              {page === "skills" && <Skills />}
+              {page === "projects" && <Projects sel={sel} setSel={setSel} />}
+              {page === "contact" && <Contact />}
+            </motion.div>
+          </main>
+        </div>
+      </div>
+      <div className="bs-status bs-mono">
+        <button type="button" className="seg bs-mode" onClick={() => { setCmd(""); setCmdOpen(true); }} title="Command line">{cmdOpen ? "COMMAND" : "NORMAL"}</button>
+        <span className="seg hide-sm"> main ✓</span>
+        {cmdOpen ? (
+          <form className="bs-cmdline" onSubmit={(e) => { e.preventDefault(); runCmd(cmd); }}>
+            <span className="bs-ac">:</span>
+            <input autoFocus value={cmd} onChange={(e) => setCmd(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setCmdOpen(false); }} onBlur={() => setCmdOpen(false)} aria-label="Command line" spellCheck={false} autoComplete="off" />
+          </form>
+        ) : <span className="bs-cmdline" style={{ color: msg ? "#e5c07b" : "#6b7080" }}>{msg || <span className="hide-sm">press : for commands</span>}</span>}
+        <span className="seg hide-sm">{file?.name}</span>
+        <span className="seg">UTF-8</span>
+        <span className="seg hide-sm" style={{ color: "var(--ac)" }}>{profile.fullName}</span>
+      </div>
+    </BashRoot>
   );
 }

@@ -12,6 +12,7 @@ import { useMyList } from "@/lib/useMyList";
 import { matchOf, useLikes } from "@/lib/useNetflix";
 import { PostFooter, PostHeader } from "./MetaBits";
 import { AdobeMark } from "./AdobeBits";
+import { slugOf as bashSlug, tagOf as bashTag, userOf as bashUser } from "./BashBits";
 import { HdBox, Ico, NF_GREEN, NF_RED, NfArt, Rated, RoundBtn } from "./NetflixBits";
 
 const ok = (u?: string | null) => !!u && u.trim() !== "" && u.trim() !== "#";
@@ -503,33 +504,46 @@ function AdobePanel({ v, close, calm, nav }: PanelProps) {
 }
 
 /* =====================================================================
-   CLASSIC: the original pop-up, unchanged in look.
+   BASH MODE (theme id "classic"): a terminal window that `cat`s the project or the education entry.
    ===================================================================== */
-function ClassicPanel({ v, close }: PanelProps) {
-  const muted = { color: "var(--text-muted)" } as const;
+function BashPanel({ v, close, calm, author }: PanelProps) {
+  const user = bashUser(author.split(" ")[0] ?? author);
+  const proj = v.isProject;
+  const file = proj ? `${bashSlug(v.title)}.md` : `${bashSlug(v.title)}.log`;
+  const mono = { fontFamily: "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)" } as const;
+  const prompt = <span><span style={{ color: "#98c379" }}>guest</span><span style={{ color: "#6b7080" }}>@</span><span style={{ color: "#61afef" }}>{user}</span><span style={{ color: "#6b7080" }}>:~$ </span></span>;
   return (
-    <motion.div className="fixed inset-0 z-[500] overflow-y-auto p-4 sm:p-10" style={{ background: "rgba(0,0,0,.72)" }}
+    <motion.div className="fixed inset-0 z-[500] overflow-y-auto p-3 sm:p-10" style={{ background: "rgba(6,5,10,.82)" }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
-      <motion.div role="dialog" aria-modal="true" aria-label={v.title}
-        initial={{ y: 36, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 36, opacity: 0 }} onClick={stop}
-        className="relative max-w-3xl mx-auto overflow-hidden border"
-        style={{ background: "var(--surface)", color: "var(--text)", borderColor: "var(--border)", borderRadius: "var(--radius)", boxShadow: "var(--shadow)" }}>
-        <button type="button" onClick={close} aria-label="Close" autoFocus className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full cursor-pointer text-white" style={{ background: "rgba(0,0,0,.65)" }}>✕</button>
-        {(v.isProject || v.image) && <ProjectThumb title={v.title} image={v.image} className={v.isProject ? "h-56 sm:h-72 w-full" : "h-44 w-full"} />}
-        <div className="p-6 sm:p-8">
-          <p className="text-xs font-bold mb-1" style={{ color: "var(--accent)" }}>{v.eyebrow}</p>
-          <h2 className="font-display font-bold text-3xl mb-1 pr-10">{v.title}</h2>
-          {v.subtitle && <p className="font-semibold mb-1">{v.subtitle}</p>}
-          {!v.isProject && v.facts.length > 0 && <p className="text-sm mb-5" style={muted}>{v.facts.filter(([k]) => k !== "Dates").map(([, x]) => x).join(" · ")}</p>}
-          {v.body && <p className="text-sm mb-5 leading-relaxed whitespace-pre-line" style={muted}>{v.body}</p>}
-          {v.bullets.length > 0 && <ul className="list-disc pl-5 space-y-1.5 text-sm mb-5" style={muted}>{v.bullets.map((h, i) => <li key={i}>{h}</li>)}</ul>}
-          {v.chips.length > 0 && <div className="flex flex-wrap gap-1.5 mb-6">{v.chips.map((t) => <span key={t} className="text-[11px] font-semibold px-2.5 py-1 rounded-full border" style={{ borderColor: "var(--border)", ...muted }}>{t}</span>)}</div>}
-          <div className="flex flex-wrap gap-3 text-sm font-bold">
-            {v.actions.map((a) => a.primary
-              ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className="px-5 py-2.5 rounded-[var(--radius)]" style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}>{a.label}</a>
-              : <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius)] border" style={{ borderColor: "var(--border)" }}>{a.github && <SocialIcon name="GitHub" size={16} />}{a.label}</a>)}
-          </div>
-          <NoDetails v={v} style={muted} />
+      <motion.div role="dialog" aria-modal="true" aria-label={v.title} className="bs-modal" onClick={stop}
+        initial={calm ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={calm ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "10px 14px", background: "#15131c", borderBottom: "1px solid #2a2d36", ...mono }}>
+          <button type="button" onClick={close} aria-label="Close" autoFocus style={{ width: 12, height: 12, borderRadius: "50%", background: "#ff5f56", cursor: "pointer" }} />
+          <span style={{ width: 12, height: 12, borderRadius: "50%", background: "#ffbd2e" }} /><span style={{ width: 12, height: 12, borderRadius: "50%", background: "#27c93f" }} />
+          <span style={{ flex: 1, textAlign: "center", fontSize: 12, color: "#8a8fa0", paddingRight: 40, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>bash — cat {file}</span>
+        </div>
+
+        {(proj || v.image) && <div style={{ borderBottom: "1px solid #2a2d36" }}><ProjectThumb title={v.title} image={v.image} className={proj ? "h-48 sm:h-64 w-full" : "h-40 w-full"} /></div>}
+
+        <div style={{ padding: "18px 22px 24px", fontSize: 13.5, lineHeight: 1.75, color: "#d7dae0", ...mono }}>
+          <div>{prompt}cat {file}</div>
+          <h2 style={{ margin: "10px 0 2px", fontSize: 22, fontWeight: 700, color: "#fff", fontFamily: "var(--font-display)", lineHeight: 1.2 }}><span style={{ color: "var(--ac, #ff6b5b)" }}># </span>{v.title}</h2>
+          {(v.subtitle || v.eyebrow) && <div style={{ color: "#61afef" }}>{v.subtitle || v.eyebrow}</div>}
+          {v.facts.length > 0 && <div style={{ margin: "10px 0" }}>{v.facts.map(([k, x]) => <div key={k}><span style={{ color: "var(--ac, #ff6b5b)" }}>{k.toLowerCase().replace(/\s+/g, "_")}</span><span style={{ color: "#6b7080" }}>: </span>{x}</div>)}</div>}
+          {v.body && <p style={{ margin: "10px 0", whiteSpace: "pre-line", fontFamily: "var(--font-body)", fontSize: 15, color: "#c9ccd6" }}>{v.body}</p>}
+          {v.bullets.length > 0 && <div style={{ margin: "8px 0" }}>{v.bullets.map((h, i) => <div key={i}><span style={{ color: "#6b7080" }}># </span>{h}</div>)}</div>}
+          {v.chips.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", margin: "8px 0", color: "var(--ac, #ff6b5b)" }}>{v.chips.map((t) => <span key={t}>#{bashTag(t)}</span>)}</div>}
+          {v.actions.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+              {v.actions.map((a) => (
+                <a key={a.label} href={a.href} target="_blank" rel="noreferrer" style={{ padding: "8px 16px", borderRadius: 6, fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 8, ...(a.primary ? { background: "var(--ac, #ff6b5b)", color: "#121018" } : { border: "1px solid #2a2d36", color: "#d7dae0" }) }}>
+                  {a.github && <SocialIcon name="GitHub" size={15} />}$ {a.label.toLowerCase()} ↗
+                </a>
+              ))}
+            </div>
+          )}
+          <div style={{ marginTop: 14 }}>{prompt}<span style={{ display: "inline-block", width: 8, height: 15, verticalAlign: "-2px", background: "var(--ac, #ff6b5b)" }} /></div>
+          <NoDetails v={v} style={{ color: "#6b7080" }} />
         </div>
       </motion.div>
     </motion.div>
@@ -537,7 +551,7 @@ function ClassicPanel({ v, close }: PanelProps) {
 }
 
 const PANELS: Record<CompanyId, (p: PanelProps) => ReactNode> = {
-  netflix: NetflixPanel, google: GooglePanel, apple: ApplePanel, amazon: AmazonPanel, meta: MetaPanel, adobe: AdobePanel, classic: ClassicPanel,
+  netflix: NetflixPanel, google: GooglePanel, apple: ApplePanel, amazon: AmazonPanel, meta: MetaPanel, adobe: AdobePanel, classic: BashPanel,
 };
 
 /** One pop-up for education and project details. Each theme draws it in its own style and animates it in its own way. */

@@ -119,7 +119,6 @@ function Card({ c, index, active, onHover, onPick }: {
   c: CompanyMeta; index: number; active: boolean; onHover: (id: CompanyId | null) => void; onPick: (id: CompanyId) => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
-  const classic = c.id === "classic";
   // replay the glyph animation every time the card becomes active (hover, focus or arrow keys)
   const [wasActive, setWasActive] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -177,8 +176,8 @@ function Card({ c, index, active, onHover, onPick }: {
         <div className="relative flex flex-col gap-5">
           <div className="h-9 flex items-center"><Glyph id={c.id} replay={replay} /></div>
           <div className="flex-1">
-            <p className="font-display font-bold text-white text-[17px] leading-tight">{classic ? "None of these" : c.name}</p>
-            <p className="text-[13px] text-[#8d8b9c] mt-1 leading-snug">{classic ? "The classic portfolio" : c.tagline}</p>
+            <p className="font-display font-bold text-white text-[17px] leading-tight">{c.name}</p>
+            <p className="text-[13px] text-[#8d8b9c] mt-1 leading-snug">{c.tagline}</p>
           </div>
           <motion.span
             className="hidden sm:flex items-center gap-1 text-[12px] font-semibold text-white"
@@ -351,7 +350,7 @@ function ViewAsPreview({ id, first }: { id: CompanyId | null; first: string }) {
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderBottom: "1px solid rgba(255,255,255,.08)" }}>
           {["#ff5f57", "#febc2e", "#28c840"].map((x) => <i key={x} style={{ display: "inline-block", width: 9, height: 9, borderRadius: "50%", background: x, opacity: 0.85 }} />)}
           <span style={{ marginLeft: 8, flex: 1, fontSize: 11, color: "rgba(255,255,255,.5)", background: "rgba(255,255,255,.06)", borderRadius: 999, padding: "2px 10px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {first.toLowerCase()}.portfolio / {c ? (c.id === "classic" ? "classic" : c.name.toLowerCase()) : "…"}
+            {first.toLowerCase()}.portfolio / {c ? c.name.toLowerCase() : "…"}
           </span>
           <span style={{ fontSize: 11, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>{c ? c.tagline : "Preview"}</span>
         </div>
@@ -382,7 +381,7 @@ export function Selector() {
   }, [leaving, selectCompany]);
 
   const surprise = useCallback(() => {
-    const pool = companies.filter((c) => c.id !== "classic");
+    const pool = companies;
     pick(pool[Math.floor(Math.random() * pool.length)].id);
   }, [pick]);
 

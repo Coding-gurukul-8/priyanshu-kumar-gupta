@@ -12,6 +12,10 @@ import { SiteRouter } from "@/components/SiteRouter";
 import { GameRouter } from "@/components/shared/GameRouter";
 import { DraftBanner } from "@/components/shared/ExtraSections";
 import { MuteToggle } from "@/components/shared/MuteToggle";
+import { StudioProvider } from "@/components/studio/StudioContext";
+import { DesignRuntime } from "@/components/studio/DesignRuntime";
+import { DesignStudio } from "@/components/studio/DesignStudio";
+import { EditDock } from "@/components/studio/EditDock";
 
 function Shell() {
   const { stage } = useApp();
@@ -27,6 +31,9 @@ function Shell() {
       <GameRouter />
       <DetailModal />
       <DraftBanner />
+      <DesignRuntime />
+      <DesignStudio />
+      <EditDock />
     </ThemeShell>
   );
 }
@@ -36,7 +43,9 @@ export default function Home() {
     <PortfolioDataProvider>
       <AppProvider>
         <DetailProvider>
-          <Shell />
+          <StudioProvider>
+            <Shell />
+          </StudioProvider>
         </DetailProvider>
       </AppProvider>
     </PortfolioDataProvider>

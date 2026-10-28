@@ -19,6 +19,7 @@ import {
 } from "@/lib/portfolioStore";
 import { CompanyId, ExperienceItem, Skill, SectionToggles, Stat, TechItem, ThemePhotos } from "@/lib/types";
 import { tileKey, tileStoreKey } from "@/lib/useTileImages";
+import { defaultDesign, mergeDesign } from "@/lib/design";
 import { ImageStudio } from "./ImageStudio";
 
 /* ── styles ─────────────────────────────────────────────────────────── */
@@ -230,7 +231,7 @@ function ListEditor<T extends object>({
 }
 
 /* ── page ───────────────────────────────────────────────────────────── */
-const THEME_LABELS: [CompanyId, string][] = [["netflix", "Netflix"], ["google", "Google"], ["apple", "Apple"], ["amazon", "Amazon"], ["meta", "Meta"], ["adobe", "Adobe"], ["classic", "Classic"]];
+const THEME_LABELS: [CompanyId, string][] = [["netflix", "Netflix"], ["google", "Google"], ["apple", "Apple"], ["amazon", "Amazon"], ["meta", "Meta"], ["adobe", "Adobe"], ["classic", "Bash Mode"]];
 
 type Place = "home" | "about" | "all" | "background";
 const PLACE_LABEL: Record<Place, string> = { all: "Home + About", home: "Home page", about: "About page", background: "Page background" };
@@ -342,7 +343,7 @@ function PhotosEditor({ value, onChange }: { value: Partial<Record<CompanyId, Th
       <p style={{ color: C.muted, fontSize: 13, marginBottom: 16, lineHeight: 1.6 }}>
         Each theme can have its own portrait. If you leave it empty, the main profile photo is used. Upload many photos at once, see each one as a thumbnail, and choose where it appears:
         Home, About, both{" "}— and on Apple also “Page background”. Gallery photos are drawn the way that site shows pictures:
-        Netflix as a “Moments” row, Apple as large pictures, Google as an Images grid, Amazon as a product gallery, Meta as a Photos card, Adobe as artboards and Classic as polaroids. Photos are saved inside the JSON, so keep them small.
+        Netflix as a “Moments” row, Apple as large pictures, Google as an Images grid, Amazon as a product gallery, Meta as a Photos card, Adobe as artboards and Bash Mode as an `ls photos/` window. Photos are saved inside the JSON, so keep them small.
       </p>
       {THEME_LABELS.map(([id, label]) => <ThemePhotosCard key={id} id={id} label={label} t={value[id] ?? {}} patch={(n) => patch(id, n)} />)}
     </div>
@@ -422,6 +423,17 @@ export default function EditPage() {
     return () => clearTimeout(t);
   }, [data]);
 
+  // the Design Studio (open on the site in another tab) saved a design change: take it, keep what is typed here
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "portfolio_v3_draft") return;
+      const dd = readDraft()?.design;
+      if (dd) setData((p) => (p ? { ...p, design: mergeDesign(defaultDesign(), dd) } : p));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   if (!data) return <p style={{ padding: 40, color: C.muted }}>Loading editor…</p>;
   const d = data;
   const up = <K extends keyof PortfolioData>(k: K) => (v: PortfolioData[K]) => setData({ ...d, [k]: v });
@@ -459,11 +471,20 @@ export default function EditPage() {
             Autosaved as a draft in this browser {saveFail && <b style={{ color: "#f87171" }}>· ⚠ storage full — use smaller photos or image links</b>}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <a href="/" target="_blank" rel="noreferrer" style={{ ...btn("ghost"), textDecoration: "none" }}>Preview site ↗</a>
-          <button style={btn()} onClick={() => setTab("Publish")}>Publish →</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a href="/?studio=1" target="_blank" rel="noreferrer" style={{ ...btn(), textDecoration: "none", padding: "10px 18px", fontSize: 13, background: "linear-gradient(135deg,#7c83ff,#c06bff)" }}>🎨 Open Design Studio ↗</a>
+          <a href="/" target="_blank" rel="noreferrer" style={{ ...btn("ghost"), textDecoration: "none", padding: "10px 14px" }}>Preview site ↗</a>
+          <button style={{ ...btn(), padding: "10px 14px" }} onClick={() => setTab("Publish")}>Publish →</button>
         </div>
       </header>
+
+      <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", padding: "14px 16px", marginBottom: 16, borderRadius: 14, border: "1px solid rgba(124,131,255,.35)", background: "linear-gradient(135deg,rgba(124,131,255,.12),rgba(192,107,255,.08))" }}>
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <b style={{ fontSize: 14 }}>Design your site your own way</b>
+          <p style={{ fontSize: 12, color: C.muted, marginTop: 3, lineHeight: 1.5 }}>This page edits your <b>content</b>. The Design Studio edits how it <b>looks</b>: colours, fonts, backdrops, any element you click, and pictures, text, buttons or videos you add anywhere. Changes show on the live page as you make them.</p>
+        </div>
+        <a href="/?studio=1" target="_blank" rel="noreferrer" style={{ ...btn(), textDecoration: "none", padding: "10px 16px", fontSize: 13, background: "linear-gradient(135deg,#7c83ff,#c06bff)" }}>Open Design Studio ↗</a>
+      </div>
 
       <nav style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 20 }}>
         {TABS.map((t) => (

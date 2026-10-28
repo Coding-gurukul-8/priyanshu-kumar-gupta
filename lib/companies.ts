@@ -60,11 +60,11 @@ export const companies: CompanyMeta[] = [
   },
   {
     id: "classic",
-    name: "None of these",
-    tagline: "Just show me the classic portfolio",
+    name: "Bash Mode",
+    tagline: "Everything is a command",
     accent: "#FF6B5B",
     eyebrow: "Currently building things that work",
-    introMs: 1600,
+    introMs: 5000,
   },
 ];
 

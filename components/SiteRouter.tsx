@@ -11,6 +11,7 @@ import { MobileTabBar } from "./shared/MobileTabBar";
 import { AdobeSite } from "./sites/AdobeSite";
 import { ClassicSite } from "./sites/ClassicSite";
 import { SectionPages } from "./shared/SectionPages";
+import { DesignBlocks } from "./studio/DesignBlocks";
 
 export function SiteRouter() {
   const { stage, company, page } = useApp();
@@ -25,7 +26,10 @@ export function SiteRouter() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.45 }}
+          data-pf-site=""
         >
+          <DesignBlocks place="top" />
+          <div data-pf-root="">
           {page !== "home" && <SectionPages />}
           {page === "home" && company === "netflix" && <NetflixSite />}
           {page === "home" && company === "google" && <GoogleSite />}
@@ -34,6 +38,8 @@ export function SiteRouter() {
           {page === "home" && company === "meta" && <MetaSite />}
           {page === "home" && company === "adobe" && <AdobeSite />}
           {page === "home" && (company === "classic" || !company) && <ClassicSite />}
+          </div>
+          <DesignBlocks place="bottom" />
           {page === "home" && <MobileTabBar />}
         </motion.div>
       )}
