@@ -718,3 +718,15 @@ a.ap-glass:hover, .ap-glass.ap-hover:hover { transform: translateZ(0) scale(1.02
   .pf-studio { top: auto; left: 0; right: 0; width: auto; height: 58vh; border-left: none; border-top: 1px solid rgba(255,255,255,.14);
     border-radius: 18px 18px 0 0; box-shadow: 0 -20px 50px -10px rgba(0,0,0,.7); }
 }
+
+/* Design Studio layers: motion, edit bar */
+@keyframes pf-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+@keyframes pf-pulse2 { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes pf-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { [data-pf-layer] > div { animation: none !important; } }
+.pf-editbar[data-place="footer"], .pf-editbar[data-place="selector"] { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 720px) {
+  .pf-editbar[data-place="footer"] { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .pf-eb-note { display: none; }
+}

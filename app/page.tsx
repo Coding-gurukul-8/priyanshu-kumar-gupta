@@ -15,7 +15,8 @@ import { MuteToggle } from "@/components/shared/MuteToggle";
 import { StudioProvider } from "@/components/studio/StudioContext";
 import { DesignRuntime } from "@/components/studio/DesignRuntime";
 import { DesignStudio } from "@/components/studio/DesignStudio";
-import { EditDock } from "@/components/studio/EditDock";
+import { StudioBoot } from "@/components/studio/EditBar";
+import { DesignLayers } from "@/components/studio/DesignLayers";
 
 function Shell() {
   const { stage } = useApp();
@@ -33,7 +34,8 @@ function Shell() {
       <DraftBanner />
       <DesignRuntime />
       <DesignStudio />
-      <EditDock />
+      <DesignLayers />
+      <StudioBoot />
     </ThemeShell>
   );
 }

@@ -20,6 +20,7 @@ import {
 import { CompanyId, ExperienceItem, Skill, SectionToggles, Stat, TechItem, ThemePhotos } from "@/lib/types";
 import { tileKey, tileStoreKey } from "@/lib/useTileImages";
 import { defaultDesign, mergeDesign } from "@/lib/design";
+import { GithubPhoto } from "./GithubPhoto";
 import { ImageStudio } from "./ImageStudio";
 
 /* ── styles ─────────────────────────────────────────────────────────── */
@@ -398,7 +399,7 @@ function TileImagesEditor({ value, onChange, skills, stats, experience }: { valu
   );
 }
 
-const TABS = ["Profile", "Photos", "Tile images", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
+const TABS = ["Profile", "Profile photo", "Photos", "Tile images", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function EditPage() {
@@ -529,9 +530,20 @@ export default function EditPage() {
               ))}
             </div>
             <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, margin: "18px 0 10px" }}>PHOTOS</h3>
+            <p style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>To save your profile photo straight into GitHub for everyone, use the <b>Profile photo</b> tab.</p>
             <Field label="Profile photo"><ImageField v={P.avatarSrc} set={(v) => setData({ ...d, profile: { ...P, avatarSrc: v } })} /></Field>
             <Field label="Cover photo (Meta theme)"><ImageField v={P.coverSrc} set={(v) => setData({ ...d, profile: { ...P, coverSrc: v } })} /></Field>
           </div>
+        )}
+
+        {tab === "Profile photo" && (
+          <GithubPhoto avatar={P.avatarSrc} themePhotos={P.themePhotos ?? {}}
+            onCommitted={(scope, path) => setData((p) => {
+              if (!p) return p;
+              if (scope === "all") return { ...p, profile: { ...p.profile, avatarSrc: path } };
+              const tp = p.profile.themePhotos ?? {};
+              return { ...p, profile: { ...p.profile, themePhotos: { ...tp, [scope]: { ...(tp[scope] ?? {}), main: path } } } };
+            })} />
         )}
 
         {tab === "Photos" && (

@@ -12,6 +12,7 @@ import { AdobeSite } from "./sites/AdobeSite";
 import { ClassicSite } from "./sites/ClassicSite";
 import { SectionPages } from "./shared/SectionPages";
 import { DesignBlocks } from "./studio/DesignBlocks";
+import { EditBar } from "./studio/EditBar";
 
 export function SiteRouter() {
   const { stage, company, page } = useApp();
@@ -28,6 +29,7 @@ export function SiteRouter() {
           transition={{ duration: 0.45 }}
           data-pf-site=""
         >
+          <EditBar place="header" />
           <DesignBlocks place="top" />
           <div data-pf-root="">
           {page !== "home" && <SectionPages />}
@@ -40,6 +42,7 @@ export function SiteRouter() {
           {page === "home" && (company === "classic" || !company) && <ClassicSite />}
           </div>
           <DesignBlocks place="bottom" />
+          <EditBar place="footer" />
           {page === "home" && <MobileTabBar />}
         </motion.div>
       )}

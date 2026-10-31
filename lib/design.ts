@@ -68,6 +68,20 @@ export interface ElementStyle {
   /** Frosted-glass blur behind the element, px */
   blur?: number;
   anim?: "none" | "fade" | "rise" | "zoom" | "slide";
+  /** Replace the words of an element that holds only text (a heading, a label, a paragraph) */
+  text?: string;
+  font?: string;
+  /** Letter spacing in 1/100 em, -5 to 40 */
+  tracking?: number;
+  caps?: "none" | "uppercase" | "lowercase" | "capitalize";
+  /** Gradient-filled text, from → to */
+  gradFrom?: string;
+  gradTo?: string;
+  hover?: "none" | "lift" | "grow" | "glow" | "tilt";
+  /** Picture / colour filters, 0-100 grayscale, -180..180 hue turn, 40-160 brightness (%) */
+  gray?: number;
+  hue?: number;
+  bright?: number;
 }
 
 export interface ElementRule {
@@ -103,23 +117,97 @@ export interface DesignBlock {
   anim?: "none" | "fade" | "rise";
 }
 
+export type LayerKind = "image" | "text" | "shape";
+
+/** A free-placed picture, piece of text or shape: drag, resize and rotate it anywhere on the page. */
+export interface Layer {
+  id: string;
+  theme: Scope;
+  page: SitePage | "all";
+  kind: LayerKind;
+  name?: string;
+  /** left edge, % of page width */
+  x: number;
+  /** px from the top of the page (from the top of the screen when `fixed`) */
+  y: number;
+  /** width, % of page width */
+  w: number;
+  rot: number;
+  /** 0-100 */
+  opacity?: number;
+  fixed?: boolean;
+  hidden?: boolean;
+  flip?: boolean;
+  src?: string | null;
+  radius?: number;
+  text?: string;
+  color?: string;
+  color2?: string;
+  size?: number;
+  weight?: number;
+  font?: string;
+  shape?: "rect" | "circle";
+  /** shape height / width */
+  ratio?: number;
+  angle?: number;
+  blur?: number;
+  shadow?: "none" | "soft" | "strong" | "glow";
+  blend?: "normal" | "multiply" | "screen" | "overlay" | "soft-light" | "difference";
+  anim?: "none" | "float" | "spin" | "pulse" | "sway";
+  link?: string;
+}
+
+/** Whole-site effects. Each is optional; an empty value means off. */
+export interface Effects {
+  progress?: string;
+  progressH?: number;
+  glow?: string;
+  glowSize?: number;
+  grain?: number;
+  vignette?: number;
+  selection?: string;
+  scrollbar?: string;
+  smooth?: boolean;
+}
+
+/** A named snapshot of how the site looks (everything except added blocks). */
+export interface SavedLook {
+  id: string;
+  name: string;
+  tweaks: Design["tweaks"];
+  backdrops: Design["backdrops"];
+  rules: ElementRule[];
+  layers: Layer[];
+  fx: Effects;
+  customCss: string;
+}
+
 export interface Design {
-  /** Show the Edit button to visitors of the published site. You always see it with ?edit=1 or a draft. */
+  /** Show the Edit bar to visitors of the published site. You always see it with ?edit=1 or a draft. */
   editButton: boolean;
+  /** Where the Edit bar sits in the page */
+  editPlace: "footer" | "header";
   tweaks: Partial<Record<Scope, Tweaks>>;
   /** key = `${scope}:${page|*}` */
   backdrops: Record<string, Fill>;
   rules: ElementRule[];
   blocks: DesignBlock[];
+  layers: Layer[];
+  fx: Effects;
+  looks: SavedLook[];
   customCss: string;
 }
 
 export const defaultDesign = (): Design => ({
   editButton: true,
+  editPlace: "footer",
   tweaks: {},
   backdrops: {},
   rules: [],
   blocks: [],
+  layers: [],
+  fx: {},
+  looks: [],
   customCss: "",
 });
 
@@ -127,10 +215,14 @@ export function mergeDesign(base: Design, partial: Partial<Design> | null | unde
   if (!partial || typeof partial !== "object") return base;
   return {
     editButton: typeof partial.editButton === "boolean" ? partial.editButton : base.editButton,
+    editPlace: partial.editPlace === "header" || partial.editPlace === "footer" ? partial.editPlace : base.editPlace,
     tweaks: { ...base.tweaks, ...(partial.tweaks ?? {}) },
     backdrops: { ...base.backdrops, ...(partial.backdrops ?? {}) },
     rules: Array.isArray(partial.rules) ? partial.rules : base.rules,
     blocks: Array.isArray(partial.blocks) ? partial.blocks : base.blocks,
+    layers: Array.isArray(partial.layers) ? partial.layers : base.layers,
+    fx: partial.fx && typeof partial.fx === "object" ? partial.fx : base.fx,
+    looks: Array.isArray(partial.looks) ? partial.looks : base.looks,
     customCss: typeof partial.customCss === "string" ? partial.customCss : base.customCss,
   };
 }
@@ -203,7 +295,7 @@ export function fillDecl(f: Fill): string {
   return "";
 }
 
-const SHADOW: Record<NonNullable<ElementStyle["shadow"]>, string> = {
+export const SHADOW: Record<NonNullable<ElementStyle["shadow"]>, string> = {
   none: "none",
   soft: "0 10px 30px -12px rgba(0,0,0,.45)",
   strong: "0 24px 60px -16px rgba(0,0,0,.7)",
@@ -249,10 +341,28 @@ export function elementDecl(s: ElementStyle): string {
   if (s.borderColor && (s.borderWidth ?? 0) > 0) c += `border:${s.borderWidth}px solid ${safe(s.borderColor)}!important;`;
   if (s.blur) c += `backdrop-filter:blur(${s.blur}px)!important;-webkit-backdrop-filter:blur(${s.blur}px)!important;`;
   if (s.anim && s.anim !== "none") c += `animation:${ANIM[s.anim]}!important;`;
+  if (s.font) c += `font-family:${fontStack(s.font)}!important;`;
+  if (typeof s.tracking === "number") c += `letter-spacing:${(s.tracking / 100).toFixed(2)}em!important;`;
+  if (s.caps && s.caps !== "none") c += `text-transform:${s.caps}!important;`;
+  if (s.gradFrom && s.gradTo) c += `background-image:linear-gradient(90deg,${safe(s.gradFrom)},${safe(s.gradTo)})!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important;`;
+  const f: string[] = [];
+  if (typeof s.gray === "number" && s.gray > 0) f.push(`grayscale(${s.gray}%)`);
+  if (typeof s.hue === "number" && s.hue !== 0) f.push(`hue-rotate(${s.hue}deg)`);
+  if (typeof s.bright === "number" && s.bright !== 100) f.push(`brightness(${s.bright}%)`);
+  if (f.length) c += `filter:${f.join(" ")}!important;`;
+  if (s.hover && s.hover !== "none") c += "transition:transform .28s cubic-bezier(.16,1,.3,1),box-shadow .28s ease!important;";
   return c;
 }
 
-export const hasStyle = (s: ElementStyle) => Object.values(s).some((v) => v !== undefined && v !== "" && v !== false);
+const HOVER: Record<NonNullable<ElementStyle["hover"]>, string> = {
+  none: "",
+  lift: "transform:translateY(-6px)!important;box-shadow:0 20px 44px -14px rgba(0,0,0,.6)!important;",
+  grow: "transform:scale(1.045)!important;",
+  glow: "box-shadow:0 0 38px -2px var(--accent,#8b8ff0)!important;",
+  tilt: "transform:perspective(700px) rotateX(4deg) rotateY(-5deg) scale(1.02)!important;",
+};
+
+export const hasStyle = (s: ElementStyle) => Object.values(s).some((v) => v !== undefined && v !== "" && v !== false && v !== "none");
 
 /** One style sheet for everything: colours, fonts, size, corners, backdrop layer, element rules, custom CSS. */
 export function buildCss(d: Design, theme: CompanyId, page: SitePage, fill: Fill | null): string {
@@ -303,7 +413,14 @@ export function buildCss(d: Design, theme: CompanyId, page: SitePage, fill: Fill
     if (r.theme !== theme || r.page !== page) continue;
     const decl = elementDecl(r.style);
     if (decl) css += `${pageSel} ${safeSel(r.selector)}{${decl}}\n`;
+    if (r.style.hover && HOVER[r.style.hover]) css += `${pageSel} ${safeSel(r.selector)}:hover{${HOVER[r.style.hover]}}\n`;
   }
+
+  // whole-site effects that are plain CSS
+  const fx = d.fx;
+  if (fx.selection) css += `${root} ::selection{background:${safe(fx.selection)};color:#fff;}\n`;
+  if (fx.scrollbar) css += `${root}{scrollbar-color:${safe(fx.scrollbar)} transparent;}\n${root} ::-webkit-scrollbar{width:11px;height:11px;}\n${root} ::-webkit-scrollbar-thumb{background:${safe(fx.scrollbar)};border-radius:8px;border:2px solid transparent;background-clip:padding-box;}\n${root} ::-webkit-scrollbar-track{background:transparent;}\n`;
+  if (fx.smooth) css += `${root}{scroll-behavior:smooth;}\n`;
 
   if (d.customCss.trim()) css += `/* custom */\n${d.customCss.replace(/<\/?style[^>]*>/gi, "")}\n`;
   return css;

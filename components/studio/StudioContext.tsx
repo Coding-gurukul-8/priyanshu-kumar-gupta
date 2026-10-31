@@ -6,7 +6,7 @@ import { usePortfolioData } from "@/lib/PortfolioDataContext";
 import type { Design } from "@/lib/design";
 import type { CompanyId, SitePage } from "@/lib/types";
 
-export type StudioTab = "style" | "backdrop" | "elements" | "add" | "more";
+export type StudioTab = "style" | "backdrop" | "elements" | "layers" | "add" | "fx" | "more";
 
 export interface Picked { el: HTMLElement; selector: string; label: string }
 
@@ -19,6 +19,9 @@ interface StudioCtx {
   setPicking: (b: boolean) => void;
   picked: Picked | null;
   setPicked: (p: Picked | null) => void;
+  /** the layer being arranged on the page */
+  layerSel: string | null;
+  setLayerSel: (id: string | null) => void;
   design: Design;
   theme: CompanyId | null;
   page: SitePage;
@@ -39,6 +42,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<StudioTab>("style");
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [layerSel, setLayerSel] = useState<string | null>(null);
   const [hist, setHist] = useState({ p: 0, f: 0 });
   const past = useRef<Design[]>([]);
   const future = useRef<Design[]>([]);
@@ -77,7 +81,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={{
-      open, setOpen, tab, setTab, picking, setPicking, picked, setPicked, design,
+      open, setOpen, tab, setTab, picking, setPicking, picked, setPicked, layerSel, setLayerSel, design,
       theme: stage === "site" ? company : null, page,
       commit, undo, redo, canUndo: hist.p > 0, canRedo: hist.f > 0,
     }}>{children}</Ctx.Provider>

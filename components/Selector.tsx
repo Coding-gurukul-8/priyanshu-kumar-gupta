@@ -1,5 +1,6 @@
 "use client";
 
+import { EditBar } from "@/components/studio/EditBar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Variants } from "framer-motion";
@@ -537,6 +538,7 @@ export function Selector() {
           <span><kbd className="font-mono border border-white/15 rounded px-1.5 py-0.5 mr-1">Esc</kbd>skip intro</span>
           <span>🔊 sound on</span>
         </motion.p>
+        <EditBar place="selector" />
       </div>
     </motion.section>
   );

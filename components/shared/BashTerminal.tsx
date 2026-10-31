@@ -116,7 +116,7 @@ export function BashTerminal({ boot = true }: { boot?: boolean }) {
       ...(settings.sections.experience ? experience.map((e, i) => ({ key: `e${i}`, when: e.dates, msg: <>Joined <b className="bs-white">{e.org}</b> as {e.role}</> })) : []),
       ...education.map((e, i) => ({ key: `d${i}`, when: e.dates, msg: <>Enrolled at <button type="button" className="bs-cmd" onClick={() => openEducation(i)}>{e.school}</button> — {e.degree.trim()}</> })),
     ];
-    if (!items.length) { out(<span className="bs-dim">fatal: your current branch 'main' does not have any commits yet</span>); return; }
+    if (!items.length) { out(<span className="bs-dim">fatal: your current branch &apos;main&apos; does not have any commits yet</span>); return; }
     push(
       <div className="bs-git">
         {items.map((it, i) => (
