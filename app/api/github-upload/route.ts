@@ -125,7 +125,13 @@ async function commitPhoto(c: ReturnType<typeof config>, scope: string, bytes: B
 }
 
 export async function GET() {
-  return NextResponse.json({ configured: ready(config()) });
+  const c = config();
+  const missing = [
+    !c.password && "EDITOR_PASSWORD",
+    !c.token && "GITHUB_TOKEN",
+    !/^[\w.-]+\/[\w.-]+$/.test(c.repo) && "GITHUB_REPO (empty, or not in owner/name form)",
+  ].filter(Boolean);
+  return NextResponse.json({ configured: missing.length === 0, missing });
 }
 
 export async function POST(req: Request) {
