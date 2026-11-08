@@ -12,7 +12,10 @@
     "openTo": "Internships / collaborations",
     "availability": "Open to opportunities",
     "languages": "English, Hindi, Bengali",
-    "interests": ["Open source", "Building in public"],
+    "interests": [
+      "Open source",
+      "Building in public"
+    ],
     "email": "priyanshugupta0805@gmail.com",
     "phone": "6291561692",
     "resumeUrl": null,
@@ -26,20 +29,63 @@
       "kaggle": "",
       "youtube": ""
     },
-    "avatarSrc": null,
+    "avatarSrc": "/profile/avatar-all-mw7o3k8y.jpg",
     "coverSrc": null
   },
   "skills": [
-    { "id": "data-science", "title": "Data Science", "description": "Turning messy data into decisions — analysis, modeling, and clear storytelling.", "tags": ["Python", "Pandas", "SQL", "Scikit-learn"] },
-    { "id": "ai-ml", "title": "AI / ML", "description": "Building and shipping models — from experimentation to production endpoints.", "tags": ["PyTorch", "TensorFlow", "NLP", "LLM APIs"] },
-    { "id": "full-stack", "title": "Full-Stack", "description": "End-to-end product engineering — frontend, backend, database, deployment.", "tags": ["Next.js", "TypeScript", "Node.js", "PostgreSQL", "Prisma", "Redis"] }
+    {
+      "id": "data-science",
+      "title": "Data Science",
+      "description": "Turning messy data into decisions — analysis, modeling, and clear storytelling.",
+      "tags": [
+        "Python",
+        "Pandas",
+        "SQL",
+        "Scikit-learn"
+      ]
+    },
+    {
+      "id": "ai-ml",
+      "title": "AI / ML",
+      "description": "Building and shipping models — from experimentation to production endpoints.",
+      "tags": [
+        "PyTorch",
+        "TensorFlow",
+        "NLP",
+        "LLM APIs"
+      ]
+    },
+    {
+      "id": "full-stack",
+      "title": "Full-Stack",
+      "description": "End-to-end product engineering — frontend, backend, database, deployment.",
+      "tags": [
+        "Next.js",
+        "TypeScript",
+        "Node.js",
+        "PostgreSQL",
+        "Prisma",
+        "Redis"
+      ]
+    }
   ],
   "projects": [
     {
       "id": 1,
       "title": "Stationery World — E-commerce & Inventory Management Platform",
       "description": "Built a full-stack e-commerce and inventory management platform for a local stationery business, featuring product management, order tracking, inventory auditing, and business operations.",
-      "tags": ["React", "Vite", "Tailwind CSS", "Node.js", "Express.js", "PostgreSQL", "Prisma", "Supabase", "JWT", "REST API"],
+      "tags": [
+        "React",
+        "Vite",
+        "Tailwind CSS",
+        "Node.js",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Supabase",
+        "JWT",
+        "REST API"
+      ],
       "link": "https://github.com/Coding-gurukul-8/Stationery_World",
       "image": null,
       "featured": true,
@@ -61,7 +107,18 @@
       "id": 2,
       "title": "DineLUXE — Restaurant Management & Reservation Platform",
       "description": "Developed a full-stack restaurant management platform with reservation handling, waitlist management, waiter-assisted ordering, and role-based workflows for restaurant owners, administrators, and staff.",
-      "tags": ["Next.js", "React", "TypeScript", "Tailwind CSS", "Node.js", "Express.js", "PostgreSQL", "Prisma", "Supabase", "REST APIs"],
+      "tags": [
+        "Next.js",
+        "React",
+        "TypeScript",
+        "Tailwind CSS",
+        "Node.js",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Supabase",
+        "REST APIs"
+      ],
       "link": "https://github.com/Coding-gurukul-8/DineLuxe",
       "image": null,
       "featured": true,
@@ -83,7 +140,14 @@
       "id": 3,
       "title": " IPL Victory Predictor — Machine Learning Web Application",
       "description": "Built a machine learning web application that predicts the probability of an IPL team winning a match using match-related inputs and a trained Logistic Regression model.",
-      "tags": ["Python", "FastAPI", "Scikit-learn", "Logistic Regression", "Machine Learning", "REST API"],
+      "tags": [
+        "Python",
+        "FastAPI",
+        "Scikit-learn",
+        "Logistic Regression",
+        "Machine Learning",
+        "REST API"
+      ],
       "link": "https://ipl-win-predictor-dllb.onrender.com/",
       "image": null,
       "featured": true,
@@ -103,25 +167,115 @@
     }
   ],
   "experience": [
-    { "role": "Role title", "org": "Company / Project", "dates": "Jan 2026 – Present", "description": "One or two lines on what you owned and shipped.", "type": "Internship", "location": "Remote", "bullets": ["Shipped X which improved Y by Z%", "Owned the A → B migration end to end"], "tech": ["Next.js", "TypeScript", "PostgreSQL"] },
-    { "role": "Role title", "org": "Company / Project", "dates": "Dates", "description": "One or two lines on what you owned and shipped.", "type": "Freelance", "location": "", "bullets": [], "tech": [] },
-    { "role": "Role title", "org": "Company / Project", "dates": "Dates", "description": "One or two lines on what you owned and shipped.", "type": "", "location": "", "bullets": [], "tech": [] }
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Jan 2026 – Present",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "Internship",
+      "location": "Remote",
+      "bullets": [
+        "Shipped X which improved Y by Z%",
+        "Owned the A → B migration end to end"
+      ],
+      "tech": [
+        "Next.js",
+        "TypeScript",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Dates",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "Freelance",
+      "location": "",
+      "bullets": [],
+      "tech": []
+    },
+    {
+      "role": "Role title",
+      "org": "Company / Project",
+      "dates": "Dates",
+      "description": "One or two lines on what you owned and shipped.",
+      "type": "",
+      "location": "",
+      "bullets": [],
+      "tech": []
+    }
   ],
   "techStack": [
-    { "name": "TypeScript", "category": "Languages", "level": 85 },
-    { "name": "Python", "category": "Languages", "level": 80 },
-    { "name": "SQL", "category": "Languages", "level": 75 },
-    { "name": "Next.js", "category": "Frontend", "level": 85 },
-    { "name": "React", "category": "Frontend", "level": 85 },
-    { "name": "Tailwind CSS", "category": "Frontend", "level": 80 },
-    { "name": "Node.js", "category": "Backend", "level": 80 },
-    { "name": "PostgreSQL", "category": "Backend", "level": 75 },
-    { "name": "Prisma", "category": "Backend", "level": 75 },
-    { "name": "Redis", "category": "Backend", "level": 65 },
-    { "name": "Pandas", "category": "Data & ML", "level": 75 },
-    { "name": "PyTorch", "category": "Data & ML", "level": 60 },
-    { "name": "Git", "category": "Tools", "level": 85 },
-    { "name": "Docker", "category": "Tools", "level": 60 }
+    {
+      "name": "TypeScript",
+      "category": "Languages",
+      "level": 85
+    },
+    {
+      "name": "Python",
+      "category": "Languages",
+      "level": 80
+    },
+    {
+      "name": "SQL",
+      "category": "Languages",
+      "level": 75
+    },
+    {
+      "name": "Next.js",
+      "category": "Frontend",
+      "level": 85
+    },
+    {
+      "name": "React",
+      "category": "Frontend",
+      "level": 85
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "Frontend",
+      "level": 80
+    },
+    {
+      "name": "Node.js",
+      "category": "Backend",
+      "level": 80
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "Backend",
+      "level": 75
+    },
+    {
+      "name": "Prisma",
+      "category": "Backend",
+      "level": 75
+    },
+    {
+      "name": "Redis",
+      "category": "Backend",
+      "level": 65
+    },
+    {
+      "name": "Pandas",
+      "category": "Data & ML",
+      "level": 75
+    },
+    {
+      "name": "PyTorch",
+      "category": "Data & ML",
+      "level": 60
+    },
+    {
+      "name": "Git",
+      "category": "Tools",
+      "level": 85
+    },
+    {
+      "name": "Docker",
+      "category": "Tools",
+      "level": 60
+    }
   ],
   "education": [
     {
@@ -147,17 +301,45 @@
     }
   ],
   "achievements": [
-    { "title": "Hackathon / certification / award", "issuer": "Organiser or platform", "date": "2026", "description": "One line on what it was and what you did.", "link": "" },
-    { "title": "Another achievement", "issuer": "", "date": "", "description": "", "link": "" }
+    {
+      "title": "Hackathon / certification / award",
+      "issuer": "Organiser or platform",
+      "date": "2026",
+      "description": "One line on what it was and what you did.",
+      "link": ""
+    },
+    {
+      "title": "Another achievement",
+      "issuer": "",
+      "date": "",
+      "description": "",
+      "link": ""
+    }
   ],
   "testimonials": [
-    { "name": "Mentor / client / teammate", "role": "Their role, company", "quote": "A genuine one-or-two-sentence quote about working with you. Delete this card if you don't have one yet." }
+    {
+      "name": "Mentor / client / teammate",
+      "role": "Their role, company",
+      "quote": "A genuine one-or-two-sentence quote about working with you. Delete this card if you don't have one yet."
+    }
   ],
   "stats": [
-    { "value": "3+", "label": "Projects built" },
-    { "value": "30+", "label": "Technologies used" },
-    { "value": "100+", "label": "Commits this year" },
-    { "value": "3+", "label": "Hackathons / certs" }
+    {
+      "value": "3+",
+      "label": "Projects built"
+    },
+    {
+      "value": "30+",
+      "label": "Technologies used"
+    },
+    {
+      "value": "100+",
+      "label": "Commits this year"
+    },
+    {
+      "value": "3+",
+      "label": "Hackathons / certs"
+    }
   ],
   "settings": {
     "sections": {
