@@ -9,6 +9,7 @@ import {
   education,
   achievements,
   testimonials,
+  engineering,
   stats,
   settings,
 } from "./data";
@@ -30,6 +31,7 @@ export function getDefault(): PortfolioData {
     education,
     achievements,
     testimonials,
+    engineering,
     stats,
     settings,
     design: defaultDesign(),
@@ -57,6 +59,7 @@ export function mergeData(
     education: partial.education ?? base.education,
     achievements: partial.achievements ?? base.achievements,
     testimonials: partial.testimonials ?? base.testimonials,
+    engineering: partial.engineering ?? base.engineering,
     stats: partial.stats ?? base.stats,
     settings: {
       sections: {

@@ -4,6 +4,7 @@ import {
   ExperienceItem,
   ProfileData,
   Project,
+  EngineeringItem,
   Skill,
   SiteSettings,
   Stat,
@@ -235,6 +236,20 @@ export const testimonials: Testimonial[] = [
   },
 ];
 
+/** Engineering notes: problem -> approach -> result. Off by default; turn on in /edit -> Sections once you add real work. */
+export const engineering: EngineeringItem[] = [
+  {
+    title: "A problem you engineered a solution for",
+    area: "Backend",
+    problem: "What was slow, broken or missing, and who it affected.",
+    approach: "What you designed or changed, and why you chose it over the alternatives.",
+    result: "What improved. Delete this card if you have none yet.",
+    metrics: ["Replace with a real number"],
+    stack: ["Next.js", "PostgreSQL"],
+    link: "",
+  },
+];
+
 /** Turn sections on/off. Empty sections hide themselves automatically. */
 export const settings: SiteSettings = {
   sections: {
@@ -245,6 +260,7 @@ export const settings: SiteSettings = {
     education: true,
     achievements: true,
     testimonials: false,
+    engineering: false,
     contact: true,
   },
 };

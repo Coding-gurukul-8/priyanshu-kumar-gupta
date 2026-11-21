@@ -87,6 +87,21 @@ export interface Testimonial {
   quote: string;
 }
 
+/** An engineering note: one problem you solved, how, and what changed. */
+export interface EngineeringItem {
+  title: string;
+  /** Area, e.g. Backend, Frontend, Data, DevOps, ML, Embedded */
+  area?: string;
+  problem?: string;
+  approach?: string;
+  result?: string;
+  /** Short measurable outcomes, e.g. "p95 latency -40%" */
+  metrics?: string[];
+  stack?: string[];
+  /** Repo / write-up URL */
+  link?: string;
+}
+
 export interface Stat {
   value: string;
   label: string;
@@ -160,6 +175,7 @@ export interface SectionToggles {
   education: boolean;
   achievements: boolean;
   testimonials: boolean;
+  engineering: boolean;
   contact: boolean;
 }
 
@@ -176,6 +192,7 @@ export interface PortfolioData {
   education: EducationItem[];
   achievements: Achievement[];
   testimonials: Testimonial[];
+  engineering: EngineeringItem[];
   stats: Stat[];
   settings: SiteSettings;
   /** Design Studio: colours, fonts, backdrops, element styling, added blocks. */

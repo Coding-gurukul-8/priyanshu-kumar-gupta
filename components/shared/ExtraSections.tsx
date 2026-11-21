@@ -144,7 +144,7 @@ function ContactBlock() {
 
 export function ExtraSections() {
   const { data } = usePortfolioData();
-  const { projects, techStack, education, achievements, testimonials, stats, settings } = data;
+  const { projects, techStack, education, achievements, testimonials, engineering, stats, settings } = data;
   const on = settings.sections;
   const featured = projects.filter((p) => p.featured);
   const cats = Array.from(new Set(techStack.map((t) => t.category || "Other")));
@@ -267,6 +267,46 @@ export function ExtraSections() {
                 <blockquote className="text-sm leading-relaxed mb-4">“{t.quote}”</blockquote>
                 <figcaption className="text-xs"><b>{t.name}</b><span style={muted}> · {t.role}</span></figcaption>
               </motion.figure>
+            ))}
+          </RevealStagger>
+        </Section>
+      )}
+
+      {on.engineering && engineering.length > 0 && (
+        <Section>
+          <Head id="engineering" eyebrow="Engineering" title="How I build things" />
+          <RevealStagger className="grid lg:grid-cols-2 gap-5">
+            {engineering.map((e, i) => (
+              <motion.article key={i} variants={staggerItem} whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                className="rounded-[var(--radius)] border p-6 flex flex-col" style={card}>
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>{e.area || "Engineering"}</span>
+                  <span className="text-[11px] font-bold" style={muted}>{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <h3 className="font-display font-bold text-lg mb-4">{e.title}</h3>
+                <ol className="relative ml-3 border-l pl-5 space-y-4 mb-4" style={border}>
+                  {([["Problem", e.problem], ["Approach", e.approach], ["Result", e.result]] as const)
+                    .filter(([, v]) => !!v)
+                    .map(([label, v]) => (
+                      <li key={label} className="relative">
+                        <span className="absolute -left-[27px] top-1.5 h-2.5 w-2.5 rounded-full" style={{ background: label === "Result" ? "var(--accent)" : "var(--border)" }} />
+                        <p className="text-[11px] font-bold uppercase tracking-wider mb-0.5" style={muted}>{label}</p>
+                        <p className="text-sm leading-relaxed">{v}</p>
+                      </li>
+                    ))}
+                </ol>
+                {e.metrics && e.metrics.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {e.metrics.map((m) => <span key={m} className="text-xs font-bold rounded-full px-3 py-1" style={{ background: "var(--accent)", color: "var(--bg)" }}>{m}</span>)}
+                  </div>
+                )}
+                {e.stack && e.stack.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {e.stack.map((t) => <span key={t} className="text-[11px] rounded-full border px-2 py-0.5" style={border}>{t}</span>)}
+                  </div>
+                )}
+                {ok(e.link) && <a href={e.link} target="_blank" rel="noreferrer" className="text-sm font-bold mt-auto" style={{ color: "var(--accent)" }}>See the build ↗</a>}
+              </motion.article>
             ))}
           </RevealStagger>
         </Section>

@@ -401,7 +401,7 @@ function TileImagesEditor({ value, onChange, skills, stats, experience }: { valu
   );
 }
 
-const TABS = ["Profile", "Profile photo", "Photos", "Tile images", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Stats", "Sections", "Publish"] as const;
+const TABS = ["Profile", "Profile photo", "Photos", "Tile images", "Projects", "Experience", "Skills", "Tech stack", "Education", "Achievements", "Testimonials", "Engineering", "Stats", "Sections", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function EditPage() {
@@ -462,7 +462,7 @@ export default function EditPage() {
 
   const toggles: [keyof SectionToggles, string][] = [
     ["experience", "Experience (turn on once you have real experience to show)"], ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
-    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["contact", "Contact form + résumé button"],
+    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["engineering", "Engineering notes"], ["contact", "Contact form + résumé button"],
   ];
 
   return (
@@ -628,6 +628,13 @@ export default function EditPage() {
             intro="Only add real quotes from real people. Enable this section in the Sections tab."
             blank={() => ({ name: "", role: "", quote: "" })} titleOf={(t) => t.name}
             fields={[{ k: "name", label: "Name", half: true }, { k: "role", label: "Role / company", half: true }, { k: "quote", label: "Quote", kind: "area" }]} />
+        )}
+
+        {tab === "Engineering" && (
+          <ListEditor title="Engineering notes" add="Add engineering note" items={d.engineering} onChange={up("engineering")}
+            intro="One card per problem you solved: what was wrong, what you built, what changed. Real work and real numbers only. Enable this section in the Sections tab."
+            blank={() => ({ title: "" })} titleOf={(r) => r.title}
+            fields={[{ k: "title", label: "Title" }, { k: "area", label: "Area", half: true, ph: "Backend, Frontend, DevOps, ML" }, { k: "link", label: "Repo / write-up URL", half: true }, { k: "problem", label: "Problem", kind: "area" }, { k: "approach", label: "Approach", kind: "area" }, { k: "result", label: "Result", kind: "area" }, { k: "metrics", label: "Metrics (one per line)", kind: "lines", ph: "p95 latency -40%" }, { k: "stack", label: "Stack", kind: "tags", ph: "Next.js, Redis" }]} />
         )}
 
         {tab === "Stats" && (

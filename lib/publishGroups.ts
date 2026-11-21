@@ -5,7 +5,7 @@ import type { PortfolioData, ProfileData } from "./types";
 
 export type GroupId =
   | "profile" | "photos" | "projects" | "experience" | "skills" | "techStack"
-  | "education" | "achievements" | "testimonials" | "stats" | "sections" | "design";
+  | "education" | "achievements" | "testimonials" | "engineering" | "stats" | "sections" | "design";
 
 export const GROUPS: { id: GroupId; label: string; hint: string }[] = [
   { id: "profile", label: "Profile details", hint: "Name, role, bio, contact, social links, résumé link" },
@@ -17,13 +17,14 @@ export const GROUPS: { id: GroupId; label: string; hint: string }[] = [
   { id: "education", label: "Education", hint: "Schools, grades, subjects" },
   { id: "achievements", label: "Achievements", hint: "Awards and certificates" },
   { id: "testimonials", label: "Testimonials", hint: "Quotes from other people" },
+  { id: "engineering", label: "Engineering", hint: "Engineering notes: problem, approach, result" },
   { id: "stats", label: "Stats", hint: "The number tiles" },
   { id: "sections", label: "Section switches", hint: "Which sections are shown on the site" },
   { id: "design", label: "Design Studio", hint: "Colours, fonts, backdrops, added blocks, layers" },
 ];
 
 export const PHOTO_KEYS = ["avatarSrc", "coverSrc", "themePhotos", "tileImages"] as const;
-const LIST_GROUPS: GroupId[] = ["projects", "experience", "skills", "techStack", "education", "achievements", "testimonials", "stats"];
+const LIST_GROUPS: GroupId[] = ["projects", "experience", "skills", "techStack", "education", "achievements", "testimonials", "engineering", "stats"];
 
 type Obj = Record<string, unknown>;
 export const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
