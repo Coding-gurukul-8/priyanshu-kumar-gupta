@@ -21,6 +21,8 @@ import { CompanyId, ExperienceItem, Skill, SectionToggles, Stat, TechItem, Theme
 import { tileKey, tileStoreKey } from "@/lib/useTileImages";
 import { defaultDesign, mergeDesign } from "@/lib/design";
 import { GithubPhoto } from "./GithubPhoto";
+import { GithubPublish } from "./GithubPublish";
+import { applyParts } from "@/lib/publishGroups";
 import { ImageStudio } from "./ImageStudio";
 
 /* ── styles ─────────────────────────────────────────────────────────── */
@@ -650,8 +652,10 @@ export default function EditPage() {
         {tab === "Publish" && (
           <div style={{ fontSize: 14, lineHeight: 1.7 }}>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 10 }}>Publish your changes</h2>
+            <GithubPublish data={d} onCommitted={(parts) => setData((p) => (p ? applyParts(p, parts) : p))} />
+            <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, marginBottom: 8 }}>OR DO IT BY HAND (DOWNLOAD)</h3>
             <p style={{ color: C.muted, marginBottom: 14 }}>
-              Edits above live only in <b>this browser</b>. Visitors see them after you do these 3 steps:
+              Edits above live only in <b>this browser</b>. Without GitHub publishing, visitors see them after you do these 3 steps:
             </p>
             <ol style={{ paddingLeft: 20, marginBottom: 18 }}>
               <li>Click <b>Download portfolio-data.json</b>.</li>
