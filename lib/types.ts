@@ -176,6 +176,8 @@ export interface SectionToggles {
   achievements: boolean;
   testimonials: boolean;
   engineering: boolean;
+  /** Gallery of creative GitHub profile READMEs (lib/profileInspirations.ts) */
+  inspiration: boolean;
   contact: boolean;
 }
 

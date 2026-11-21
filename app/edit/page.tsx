@@ -462,7 +462,7 @@ export default function EditPage() {
 
   const toggles: [keyof SectionToggles, string][] = [
     ["experience", "Experience (turn on once you have real experience to show)"], ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
-    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["engineering", "Engineering notes"], ["contact", "Contact form + résumé button"],
+    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["engineering", "Engineering notes"], ["inspiration", "Profile README gallery (creative GitHub profiles)"], ["contact", "Contact form + résumé button"],
   ];
 
   return (
