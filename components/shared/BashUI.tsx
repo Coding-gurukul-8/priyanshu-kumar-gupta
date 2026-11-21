@@ -28,12 +28,29 @@ export function BashBar() {
     const id = setInterval(() => setTime(hhmm()), 20000);
     return () => { clearTimeout(t0); clearInterval(id); };
   }, []);
+  // number keys 0-4 jump to the matching window (not while typing in a field, nor with a modifier held)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      // the terminal prompt counts as "not typing" while it is empty, so 0-4 work there too
+      const emptyPrompt = !!t && t.classList.contains("bs-input") && (t as HTMLInputElement).value === "";
+      if (t && !emptyPrompt && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key.length !== 1 || e.key < "0" || e.key > "9") return;
+      const w = WINDOWS[Number(e.key)];
+      if (!w) return;
+      e.preventDefault();
+      openPage(w.page);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openPage]);
   return (
     <header className="bs-bar bs-mono">
       <button type="button" className="bs-sess" onClick={() => openPage("home")} aria-label="Home">[{userOf(profile.firstName)}]</button>
       <nav aria-label="Windows" style={{ display: "flex", gap: 2 }}>
         {WINDOWS.map((w, i) => (
-          <button key={w.page} type="button" className={`bs-win ${page === w.page ? "on" : ""}`} aria-current={page === w.page ? "page" : undefined} onClick={() => openPage(w.page)}>{i}:{w.name}{page === w.page ? "*" : ""}</button>
+          <button key={w.page} type="button" className={`bs-win ${page === w.page ? "on" : ""}`} aria-current={page === w.page ? "page" : undefined} aria-keyshortcuts={String(i)} title={`Press ${i}`} onClick={() => openPage(w.page)}>{i}:{w.name}{page === w.page ? "*" : ""}</button>
         ))}
       </nav>
       <div className="bs-bar-r">

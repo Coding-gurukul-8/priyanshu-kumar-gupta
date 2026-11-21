@@ -68,6 +68,13 @@ const Lines = ({ v, set, ph, rows = 4 }: { v: string[]; set: (a: string[]) => vo
 );
 
 /** Resize to ≤900px JPEG so photos stay small enough for the JSON file */
+/** A new main profile photo for every theme: also drops per-theme portrait overrides, which would otherwise keep winning on the site. */
+function withNewAvatar(p: PortfolioData, v: string | null): PortfolioData {
+  const tp = { ...(p.profile.themePhotos ?? {}) } as NonNullable<PortfolioData["profile"]["themePhotos"]>;
+  (Object.keys(tp) as (keyof typeof tp)[]).forEach((k) => { const e = tp[k]; if (e && e.main) tp[k] = { ...e, main: null }; });
+  return { ...p, profile: { ...p.profile, avatarSrc: v, themePhotos: tp } };
+}
+
 function fileToDataUrl(file: File, maxSide = 900, quality = 0.82): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -462,7 +469,7 @@ export default function EditPage() {
 
   const toggles: [keyof SectionToggles, string][] = [
     ["experience", "Experience (turn on once you have real experience to show)"], ["stats", "Stats bar"], ["caseStudies", "Case studies (projects marked Featured)"], ["techStack", "Tech stack bars"],
-    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["engineering", "Engineering notes"], ["inspiration", "Profile README gallery (creative GitHub profiles)"], ["contact", "Contact form + résumé button"],
+    ["education", "Education"], ["achievements", "Achievements"], ["testimonials", "Testimonials"], ["engineering", "Engineering notes"], ["contact", "Contact form + résumé button"],
   ];
 
   return (
@@ -533,7 +540,7 @@ export default function EditPage() {
             </div>
             <h3 style={{ fontSize: 12, fontWeight: 700, color: C.muted, margin: "18px 0 10px" }}>PHOTOS</h3>
             <p style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>To save your profile photo straight into GitHub for everyone, use the <b>Profile photo</b> tab.</p>
-            <Field label="Profile photo"><ImageField v={P.avatarSrc} set={(v) => setData({ ...d, profile: { ...P, avatarSrc: v } })} /></Field>
+            <Field label="Profile photo"><ImageField v={P.avatarSrc} set={(v) => setData(withNewAvatar(d, v))} /></Field>
             <Field label="Cover photo (Meta theme)"><ImageField v={P.coverSrc} set={(v) => setData({ ...d, profile: { ...P, coverSrc: v } })} /></Field>
           </div>
         )}
@@ -542,7 +549,7 @@ export default function EditPage() {
           <GithubPhoto avatar={P.avatarSrc} themePhotos={P.themePhotos ?? {}}
             onCommitted={(scope, path) => setData((p) => {
               if (!p) return p;
-              if (scope === "all") return { ...p, profile: { ...p.profile, avatarSrc: path } };
+              if (scope === "all") return withNewAvatar(p, path);
               const tp = p.profile.themePhotos ?? {};
               return { ...p, profile: { ...p.profile, themePhotos: { ...tp, [scope]: { ...(tp[scope] ?? {}), main: path } } } };
             })} />

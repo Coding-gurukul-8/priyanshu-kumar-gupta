@@ -261,7 +261,6 @@ export const settings: SiteSettings = {
     achievements: true,
     testimonials: false,
     engineering: false,
-    inspiration: true,
     contact: true,
   },
 };

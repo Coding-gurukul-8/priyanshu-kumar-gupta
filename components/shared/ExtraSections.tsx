@@ -9,7 +9,6 @@ import { DetailLink } from "./DetailModal";
 import { SocialLabel } from "./SocialIcon";
 import { Reveal, RevealStagger, staggerItem } from "./Reveal";
 import { CountUp } from "./CountUp";
-import { ProfileGallery } from "./ProfileGallery";
 
 const ok = (u?: string | null) => !!u && u.trim() !== "" && u.trim() !== "#";
 const border = { borderColor: "var(--border)" } as const;
@@ -310,13 +309,6 @@ export function ExtraSections() {
               </motion.article>
             ))}
           </RevealStagger>
-        </Section>
-      )}
-
-      {on.inspiration && (
-        <Section alt>
-          <Head id="inspiration" eyebrow="Inspiration" title="Creative GitHub profiles I admire" />
-          <ProfileGallery />
         </Section>
       )}
 
